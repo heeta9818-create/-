@@ -1,7 +1,8 @@
 {
   "enabledPlugins": {
     "ecc@ecc": true,
-    "ponytail@ponytail": true
+    "ponytail@ponytail": true,
+    "graphify@graphify": true
   },
   "extraKnownMarketplaces": {
     "ecc": {
@@ -14,6 +15,12 @@
       "source": {
         "source": "github",
         "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "graphify": {
+      "source": {
+        "source": "github",
+        "repo": "Graphify-Labs/graphify"
       }
     }
   }
