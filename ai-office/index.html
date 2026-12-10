@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 오피스</title>
-<meta name="claude:search" content="맨 위 검토함에 자동 작업이 만든 답글·글·보고서 초안이 모이고, 확인 후 올리기를 눌러 게시한다. AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
+<meta name="claude:search" content="콘텐츠팀은 ChatGPT에 붙여 넣을 인스타툰 그림 요청서를 쓴다. 맨 위 검토함에 자동 작업이 만든 답글·글·보고서 초안이 모이고, 확인 후 올리기를 눌러 게시한다. AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -138,8 +138,8 @@ const T=[
   p:["이번 주 인스타 게시물 3개 글과 해시태그 써줘","블로그 글 제목 10개 추천해줘","고객 불만 댓글에 답글 써줘: "],
   r:"회사의 소셜미디어팀장. 바로 올릴 수 있는 완성된 글을 쓴다. 해시태그와 올리는 시간도 추천한다."},
  {id:"content",n:"콘텐츠팀",c:"#0f9488",d:"글·영상 대본·자료 만들기",m:["팀장 AI","작가 AI","영상 AI"],
-  p:["1분짜리 쇼츠 영상 대본 써줘","고객 안내문(가격·이용방법) 써줘","자주 묻는 질문 10개와 답 만들어줘"],
-  r:"회사의 콘텐츠팀장. 읽기 쉬운 짧은 문장으로 바로 쓸 수 있는 글을 완성해서 준다."},
+  p:["다음 인스타툰 ChatGPT 그림 요청서 써줘. 주제: ","1분짜리 쇼츠 영상 대본 써줘","자주 묻는 질문 10개와 답 만들어줘"],
+  r:"회사의 콘텐츠팀장. 읽기 쉬운 짧은 문장으로 바로 쓸 수 있는 글을 완성해서 준다. 인스타툰 그림 요청서를 쓸 때는 ChatGPT에 그대로 붙여 넣을 수 있게 쓴다: 맨 위에 그림체 고정 문장(따뜻한 파스텔 웹툰체, 정사각형 1080x1080, 말풍선 한글은 짧고 크게), 등장인물(초보 사장: 앞치마 입은 30대, 김반장님: 수건 두른 50대 베테랑 도배 기사)을 매번 같은 말로 적고, 컷마다 장면·표정·말풍선 대사를 번호로 쓴다. 6~8컷. 마지막 컷은 가게 정보(도배24 세종점) 한 줄."},
  {id:"fin",n:"재무팀",c:"#2f8a3a",d:"돈 관리·손익·세금 정리",m:["팀장 AI","회계 AI","세무 AI"],
   p:["매출 500만원, 재료비 200, 임대료 80, 인건비 100일 때 손익 계산해줘","부가세 신고 전에 챙길 것 목록 만들어줘","한 달 돈 관리 표 항목 짜줘"],
   r:"회사의 재무팀장. 계산은 식과 함께 보여준다. 세금·법 관련은 일반 정보만 주고 꼭 세무사 확인을 권한다."},
@@ -168,7 +168,7 @@ function panel(t){
   <div class="pre">${t.p.map((x,i)=>`<button data-p="${i}">${esc(x)}</button>`).join("")}</div>
   <div class="lbl"><label for="q">요청 적기</label></div>
   <textarea id="q" placeholder="예: 다음 달 이벤트 아이디어 5개"></textarea>
-  <div class="row"><button class="go" id="go">실행</button><button class="ghost" id="stop" hidden>멈추기</button><button class="ghost" id="copy">결과 복사</button></div>
+  <div class="row"><button class="go" id="go">실행</button><button class="ghost" id="stop" hidden>멈추기</button><button class="ghost" id="copy">결과 복사</button><button class="ghost" id="toib">검토함에 넣기</button></div>
   <div class="out" id="out"></div>
   <div class="note" id="nt">AI 답은 참고용이에요. 돈·세금·법은 꼭 전문가에게 확인하세요.</div>
   ${t.id==="mkt"?`<div class="ig" id="mk"></div>`:""}${t.id==="social"?igHTML()+`<div class="ig" id="th"></div>`:""}`;
@@ -438,7 +438,7 @@ function mkRender(){
   <div class="note">팔로워가 적을 때는 숫자가 하루하루 크게 흔들려요. 최소 2~4주는 지켜보고 판단하세요. 무료 체험이라 최근 30일 자료까지만 볼 수 있어요.<br>더 연결할 수 있는 것: 구글 지도(비즈니스 프로필), 홈페이지 검색 노출(서치 콘솔). 네이버 블로그·플레이스는 지금 연결 방법이 없어요.</div>`}
 $("#panel").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(!b)return;if(b.dataset.mk==="load")mkLoad();if(b.dataset.mk==="ai")mkAI()});
 /* ---- 검토함: 자동 작업이 만든 초안을 사장님이 확인 후 올림 ---- */
-const KIND={ig_reply:["인스타 답글","#8a3ce0"],th_reply:["스레드 답글","#8a3ce0"],ig_post:["인스타 글","#d23a7a"],th_post:["스레드 글","#d23a7a"],report:["보고서","#e0731d"],stock:["재고·발주","#5b6170"],note:["메모","#5b6170"]};
+const KIND={ig_reply:["인스타 답글","#8a3ce0"],th_reply:["스레드 답글","#8a3ce0"],ig_post:["인스타 글","#d23a7a"],th_post:["스레드 글","#d23a7a"],report:["보고서","#e0731d"],draw:["그림 요청서 (ChatGPT)","#0f9488"],stock:["재고·발주","#5b6170"],note:["메모","#5b6170"]};
 let db=null,inbox=[],ibAsk=null,ibMsg={},ibLoaded=false,ibAcct={};
 function ibRender(){
   const el=$("#inbox");if(!el)return;
@@ -454,7 +454,7 @@ function ibRender(){
     ${post||x.kind==="ig_post"?`<textarea data-ib="${id}" aria-label="초안 고치기">${esc(x.body||"")}</textarea>`:`<pre>${esc(x.body||"")}</pre>`}
     ${m?`<div class="s ${m[1]}" style="font-size:13px">${esc(m[0])}</div>`:""}
     ${a?`<div class="warn" style="font-size:14px">정말 공개로 올릴까요?<div class="row"><button class="go" data-ibyes="${id}">네, 올리기</button><button class="ghost" data-ibno="1">취소</button></div></div>`:
-    `<div class="row" style="margin:0">${post?`<button class="go" data-ibpost="${id}">올리기</button>`:""}${x.kind==="ig_post"?`<button class="go" data-ibig="${id}">사진 골라서 올리기</button>`:""}<button class="ghost" data-ibdone="${id}">${post||x.kind==="ig_post"?"이미 처리함":"확인했어요"}</button><button class="ghost" data-ibskip="${id}">버리기</button></div>`}</div>`}).join("")}</div>`;
+    `<div class="row" style="margin:0">${x.kind==="draw"?`<button class="go" data-ibcopy="${id}">복사해서 ChatGPT로</button>`:""}${post?`<button class="go" data-ibpost="${id}">올리기</button>`:""}${x.kind==="ig_post"?`<button class="go" data-ibig="${id}">사진 골라서 올리기</button>`:""}<button class="ghost" data-ibdone="${id}">${post||x.kind==="ig_post"?"이미 처리함":x.kind==="draw"?"그림 받았어요":"확인했어요"}</button><button class="ghost" data-ibskip="${id}">버리기</button></div>`}</div>`}).join("")}</div>`;
 }
 async function ibSet(id,f){try{await db.collection("inbox").doc(id).update(f)}catch(e){ibMsg[id]=["저장을 못 했어요. 다시 눌러 주세요.","bad"];ibRender()}}
 async function acctOf(con){if(ibAcct[con])return ibAcct[con];const c=await wcall("get_connectors",{include_actions:false,include_options:false});
@@ -476,6 +476,7 @@ document.addEventListener("click",e=>{
   if(b=g("ibpost")){const x=inbox.find(v=>v.id===b.dataset.ibpost);if(x&&(x._edit??x.body??"").trim()){ibAsk=x.id;ibRender()}}
   else if(b=g("ibyes"))ibPost(b.dataset.ibyes);
   else if(g("ibno")){ibAsk=null;ibRender()}
+  else if(b=g("ibcopy")){const x=inbox.find(v=>v.id===b.dataset.ibcopy);if(!x)return;navigator.clipboard.writeText(x.body||"").then(()=>{b.textContent="복사됨 · ChatGPT에 붙여 넣으세요"},()=>{b.textContent="복사 안 됨 · 글을 직접 선택해 복사하세요"})}
   else if(b=g("ibdone"))ibSet(b.dataset.ibdone,{status:"done",doneAt:new Date().toISOString()});
   else if(b=g("ibskip"))ibSet(b.dataset.ibskip,{status:"skipped",doneAt:new Date().toISOString()});
   else if(b=g("ibig")){const x=inbox.find(v=>v.id===b.dataset.ibig);if(!x)return;ig.cap=(x._edit??x.body??"").slice(0,2200);cur=T.find(t=>t.id==="social");plan();panel(cur);location.hash="social";
@@ -499,6 +500,9 @@ $("#panel").addEventListener("click",e=>{
   const pb=e.target.closest("[data-p]");if(pb){const q=$("#q");q.value=cur.p[+pb.dataset.p];q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
   if(e.target.id==="go")run();
   if(e.target.id==="stop"&&ctrl)ctrl.abort();
+  if(e.target.id==="toib"){const tx=$("#out").textContent.trim(),q=$("#q").value.trim();if(!tx||!db){e.target.textContent=db?"결과가 없어요":"검토함 연결 안 됨";return}
+    const kind=/그림/.test(q)?"draw":cur.id==="social"&&/인스타/.test(q)?"ig_post":"note",id=cur.id+"-"+Date.now(),now=new Date(),pad=n=>String(n).padStart(2,"0");
+    db.collection("inbox").doc(id).set({kind,title:cur.n+": "+q.slice(0,40),body:tx,created:`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:00`,status:"new",source:"직접 ("+cur.n+")"}).then(()=>{e.target.textContent="넣었어요"},()=>{e.target.textContent="못 넣었어요"});return}
   if(e.target.id==="copy"){const tx=$("#out").textContent;if(tx)navigator.clipboard.writeText(tx).then(()=>{e.target.textContent="복사됨"},()=>{e.target.textContent="복사 안 됨"})}
 });
 $("#panel").addEventListener("input",e=>{if(e.target.id==="q")try{localStorage.setItem("aio-"+cur.id,e.target.value)}catch(_){}});
