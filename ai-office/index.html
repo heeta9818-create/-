@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 오피스</title>
-<meta name="claude:search" content="콘텐츠팀은 ChatGPT에 붙여 넣을 인스타툰 그림 요청서를 쓴다. 맨 위 검토함에 자동 작업이 만든 답글·글·보고서 초안이 모이고, 확인 후 올리기를 눌러 게시한다. AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
+<meta name="claude:search" content="콘텐츠팀은 ChatGPT에 붙여 넣을 인스타툰 그림 요청서를 쓰고, 콘텐츠팀 방 오른쪽에 회차별 그림 요청서가 단계별 복사 버튼과 함께 뜬다. 맨 위 검토함에 자동 작업이 만든 답글·글·보고서 초안이 모이고, 확인 후 올리기를 눌러 게시한다. AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,10 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
 .ig li{background:var(--floor);border-radius:6px;padding:10px 12px;font-size:14px}
 .ig li .m{color:var(--sub);font-size:13px;display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
 .ig a{color:var(--c)}
+.ig select{font:inherit;font-size:15px;min-height:40px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px;max-width:100%}
+.drt{white-space:pre-wrap;font-family:inherit;font-size:14px;line-height:1.5;margin:6px 0 0;max-height:10em;overflow:auto;background:var(--bg);padding:8px 10px;border-radius:6px;border:1px solid var(--soft)}
+.ig li.sent{opacity:.55}
+.ig li .go{min-height:40px;font-size:14px}
 .ig input{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:6px;padding:10px;min-height:44px}
 .ig .warn,.it .warn{background:color-mix(in srgb,#e0731d 14%,var(--card));border-radius:6px;padding:10px 12px;font-size:14px;margin-top:8px}
 .ig .ok,.it .ok{color:#2f8a3a}.ig .bad,.it .bad{color:#c1121f}
@@ -171,9 +175,10 @@ function panel(t){
   <div class="row"><button class="go" id="go">실행</button><button class="ghost" id="stop" hidden>멈추기</button><button class="ghost" id="copy">결과 복사</button><button class="ghost" id="toib">검토함에 넣기</button></div>
   <div class="out" id="out"></div>
   <div class="note" id="nt">AI 답은 참고용이에요. 돈·세금·법은 꼭 전문가에게 확인하세요.</div>
-  ${t.id==="mkt"?`<div class="ig" id="mk"></div>`:""}${t.id==="social"?igHTML()+`<div class="ig" id="th"></div>`:""}`;
+  ${t.id==="mkt"?`<div class="ig" id="mk"></div>`:""}${t.id==="content"?`<div class="ig" id="dr"></div>`:""}${t.id==="social"?igHTML()+`<div class="ig" id="th"></div>`:""}`;
   if(t.id==="social"){igRender();thRender()}
   if(t.id==="mkt")mkRender();
+  if(t.id==="content")drRender();
   try{const d=localStorage.getItem("aio-"+t.id);if(d)$("#q").value=d}catch(e){}
 }
 function addLog(t,q){log.unshift(`${new Date().toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit"})} · ${t.n}: ${q.slice(0,40)}${q.length>40?"…":""}`);$("#log").innerHTML=log.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join("")}
@@ -489,6 +494,31 @@ function ibStart(){
     inbox=sn.docs.map(d=>({...d.data(),id:d.id,...(ed[d.id]!==undefined?{_edit:ed[d.id]}:{})}));ibLoaded=true;
     const f=document.activeElement;if(f&&f.dataset&&f.dataset.ib)return;ibRender()},()=>{clearTimeout(tm);ibLoaded=true;ibRender()})}
 ibRender();
+/* ---- 콘텐츠팀: 인스타툰 그림 요청서 (db "toon") ---- */
+let toon=[],drSel=null;
+const drKey=ep=>"aio-dr-"+ep;
+const drSent=ep=>{try{return JSON.parse(localStorage.getItem(drKey(ep))||"[]")}catch(_){return[]}};
+function drRender(){
+  const el=$("#dr");if(!el)return;
+  if(!db){el.innerHTML=`<h3>인스타툰 그림 요청서</h3><div class="s">claude.ai에서 열면 요청서가 보여요.</div>`;return}
+  if(!toon.length){el.innerHTML=`<h3>인스타툰 그림 요청서</h3><div class="s">아직 요청서가 없어요.</div>`;return}
+  if(!drSel||!toon.find(x=>x.id===drSel)){const nx=toon.find(x=>drSent(x.id).length<(x.steps||[]).length);drSel=(nx||toon[toon.length-1]).id}
+  const x=toon.find(v=>v.id===drSel),sent=drSent(x.id),st=x.steps||[];
+  el.innerHTML=`<h3><span>인스타툰 그림 요청서</span><select id="drsel" aria-label="회차 고르기">${toon.map(v=>`<option value="${esc(v.id)}"${v.id===x.id?" selected":""}>${esc(v.title||v.id)}</option>`).join("")}</select></h3>
+  <div class="s">ChatGPT 새 대화에서 위에서부터 하나씩: [복사] → 붙여넣기 → 그림 나오면 다음 칸. ${sent.length}/${st.length} 보냄</div>
+  ${x.note?`<div class="warn">${esc(x.note)}</div>`:""}
+  <ul>${st.map((s,i)=>`<li class="${sent.includes(i)?"sent":""}"><b>${esc(s.n||"")} ${esc(s.t||"")}</b><pre class="drt">${esc(s.body||"")}</pre><div class="row"><button class="go" data-drc="${i}">${sent.includes(i)?"다시 복사":"복사"}</button>${sent.includes(i)?`<span class="s ok" style="align-self:center">✔ 보냄</span>`:""}</div></li>`).join("")}</ul>
+  ${x.save?`<div class="s">저장 순서: ${esc(x.save)}</div>`:""}
+  <div class="row"><button class="ghost" id="drreset">처음부터 다시</button></div>`;
+}
+function drStart(){db.collection("toon").onSnapshot(sn=>{toon=sn.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));drRender()},()=>drRender())}
+$("#panel").addEventListener("change",e=>{if(e.target.id==="drsel"){drSel=e.target.value;drRender()}});
+$("#panel").addEventListener("click",e=>{
+  const b=e.target.closest("[data-drc]");
+  if(b){const x=toon.find(v=>v.id===drSel),i=+b.dataset.drc,s=x&&x.steps[i];if(!s)return;
+    navigator.clipboard.writeText(s.body||"").then(()=>{const a=drSent(x.id);if(!a.includes(i))a.push(i);try{localStorage.setItem(drKey(x.id),JSON.stringify(a))}catch(_){}drRender()},()=>{b.textContent="복사 안 됨"});return}
+  if(e.target.id==="drreset"){try{localStorage.removeItem(drKey(drSel))}catch(_){}drRender()}
+});
 $("#panel").addEventListener("change",async e=>{
   const k=e.target.dataset&&e.target.dataset.pick;if(!k)return;const f=e.target.files&&e.target.files[0];if(!f)return;
   const o=k==="ig"?ig:th,R=k==="ig"?igRender:thRender;o.msg="사진 준비 중…";o.cls="";R();
@@ -509,7 +539,7 @@ $("#panel").addEventListener("input",e=>{if(e.target.id==="q")try{localStorage.s
 $("#panel").addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"&&(e.ctrlKey||e.metaKey))run()});
 plan();
 const h=location.hash.slice(1),ht=T.find(t=>t.id===h);if(ht){cur=ht;plan();panel(ht)}
-if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{});claude.use("db").then(d=>{if(d){db=d;ibRender();ibStart()}}).catch(()=>{})}
+if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{});claude.use("db").then(d=>{if(d){db=d;ibRender();ibStart();drStart()}}).catch(()=>{})}
 }
 </script>
 </body>
