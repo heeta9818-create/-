@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI 오피스</title>
-<meta name="claude:search" content="AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
+<meta name="claude:search" content="맨 위 검토함에 자동 작업이 만든 답글·글·보고서 초안이 모이고, 확인 후 올리기를 눌러 게시한다. AI 직원들이 일하는 가상 사무실 평면도. 개발·디자인·마케팅·소셜·콘텐츠·재무·운영·법무 8개 부서 방을 누르면 팀원과 할 일이 나오고, 버튼을 누르거나 요청을 적으면 그 부서 AI가 바로 답을 써 준다. 마케팅팀 방에서는 인스타·스레드 성과 숫자와 순위, AI 분석을 보고, 소셜팀 방에서는 연결된 인스타그램과 스레드의 최근 게시물·댓글을 보고, AI 답글과 글, 폰에서 고른 사진 게시물을 확인 후 올릴 수 있다. 건물 평면도처럼 생긴 업무 대시보드이자 AI 에이전트 팀 실행기.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -70,8 +70,8 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
 .ig li .m{color:var(--sub);font-size:13px;display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
 .ig a{color:var(--c)}
 .ig input{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--soft);border-radius:6px;padding:10px;min-height:44px}
-.ig .warn{background:color-mix(in srgb,#e0731d 14%,var(--card));border-radius:6px;padding:10px 12px;font-size:14px;margin-top:8px}
-.ig .ok{color:#2f8a3a}.ig .bad{color:#c1121f}
+.ig .warn,.it .warn{background:color-mix(in srgb,#e0731d 14%,var(--card));border-radius:6px;padding:10px 12px;font-size:14px;margin-top:8px}
+.ig .ok,.it .ok{color:#2f8a3a}.ig .bad,.it .bad{color:#c1121f}
 .pick{display:inline-flex;align-items:center;font-weight:600;position:relative}.pick input{position:absolute;opacity:0;width:1px;height:1px}
 .pick:focus-within{outline:3px solid var(--c);outline-offset:1px}
 .prev{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px;color:var(--sub)}.prev img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--soft);flex:none}
@@ -84,6 +84,18 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
 .bx{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
 .rk td{padding:6px 4px;border-bottom:1px solid var(--soft);font-size:14px;vertical-align:top}.rk{width:100%;border-collapse:collapse}.rk td.n{text-align:right;white-space:nowrap}
 .tag{font-size:11px;padding:1px 6px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.inbox{margin-top:20px;border:2px solid var(--line);border-radius:6px;padding:16px;background:var(--card)}
+.inbox h2{font-size:20px;margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inbox h2 .cnt{font-size:13px;background:#c1121f;color:#fff;border-radius:99px;padding:2px 10px}
+.inbox h2 .cnt.z{background:var(--soft);color:var(--sub)}
+.ib{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;margin-top:12px}
+.it{background:var(--floor);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;--c:#5b6170}
+.it .hd{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.it .hd b{color:var(--ink);font-size:15px}
+.it q{display:block;font-size:14px;color:var(--sub);quotes:none;border-left:3px solid var(--soft);padding-left:8px}
+.it pre{white-space:pre-wrap;font:inherit;font-size:14px;margin:0;max-height:220px;overflow:auto}
+.it textarea{min-height:70px;font-size:15px}
+.it .go,.it .ghost{min-height:40px;font-size:14px}
 .log{margin-top:28px}
 .log h3{font-size:18px;margin:0 0 8px}
 .log ol{margin:0;padding-left:20px;color:var(--sub);font-size:14px}
@@ -94,6 +106,7 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
 <div class="band"><div class="wrap">
   <h1>AI 오피스</h1>
   <p class="lead">방(부서)을 누르면 그 팀 AI 직원이 나와요. 할 일 버튼을 누르거나 직접 적고 <b>실행</b>을 누르면 바로 일을 해요.</p>
+  <section class="inbox" id="inbox" aria-live="polite"><h2>검토함 <span class="cnt z">불러오는 중</span></h2></section>
   <div class="main">
     <div>
       <div class="plan" id="plan" role="list"></div>
@@ -424,6 +437,57 @@ function mkRender(){
   <div class="out" id="mkai">${esc(mk.ai)}</div>`:""}
   <div class="note">팔로워가 적을 때는 숫자가 하루하루 크게 흔들려요. 최소 2~4주는 지켜보고 판단하세요. 무료 체험이라 최근 30일 자료까지만 볼 수 있어요.<br>더 연결할 수 있는 것: 구글 지도(비즈니스 프로필), 홈페이지 검색 노출(서치 콘솔). 네이버 블로그·플레이스는 지금 연결 방법이 없어요.</div>`}
 $("#panel").addEventListener("click",e=>{const b=e.target.closest("[data-mk]");if(!b)return;if(b.dataset.mk==="load")mkLoad();if(b.dataset.mk==="ai")mkAI()});
+/* ---- 검토함: 자동 작업이 만든 초안을 사장님이 확인 후 올림 ---- */
+const KIND={ig_reply:["인스타 답글","#8a3ce0"],th_reply:["스레드 답글","#8a3ce0"],ig_post:["인스타 글","#d23a7a"],th_post:["스레드 글","#d23a7a"],report:["보고서","#e0731d"],stock:["재고·발주","#5b6170"],note:["메모","#5b6170"]};
+let db=null,inbox=[],ibAsk=null,ibMsg={},ibLoaded=false,ibAcct={};
+function ibRender(){
+  const el=$("#inbox");if(!el)return;
+  const open=inbox.filter(x=>x.status!=="done"&&x.status!=="skipped").sort((a,b)=>String(b.created||"").localeCompare(String(a.created||"")));
+  const n=open.length;
+  el.innerHTML=`<h2>검토함 <span class="cnt${n?"":" z"}">${!db?"연결 안 됨":!ibLoaded?"불러오는 중":n?n+"건 확인 필요":"비어 있어요"}</span></h2>
+  <div class="s" style="font-size:13px;color:var(--sub)">자동 작업이 만든 초안이 여기 모여요. 확인하고 고친 다음 <b>올리기</b>를 눌러야 실제로 올라가요.</div>
+  ${!db?`<p class="s" style="font-size:14px;color:var(--sub)">claude.ai에서 열어야 검토함이 보여요.</p>`:""}
+  <div class="ib">${open.slice(0,30).map(x=>{const k=KIND[x.kind]||KIND.note,id=esc(x.id),post=["ig_reply","th_reply","th_post"].includes(x.kind),a=ibAsk===x.id,m=ibMsg[x.id];
+    return `<div class="it" style="--c:${k[1]}"><div class="hd"><span class="tag" style="background:${k[1]};color:#fff">${k[0]}</span><span>${esc(String(x.created||"").slice(0,16).replace("T"," "))}</span><span>${esc(x.source||"")}</span></div>
+    <b>${esc(x.title||"")}</b>
+    ${x.quote?`<q>${x.who?"@"+esc(x.who)+": ":""}${esc(x.quote)}</q>`:""}
+    ${post||x.kind==="ig_post"?`<textarea data-ib="${id}" aria-label="초안 고치기">${esc(x.body||"")}</textarea>`:`<pre>${esc(x.body||"")}</pre>`}
+    ${m?`<div class="s ${m[1]}" style="font-size:13px">${esc(m[0])}</div>`:""}
+    ${a?`<div class="warn" style="font-size:14px">정말 공개로 올릴까요?<div class="row"><button class="go" data-ibyes="${id}">네, 올리기</button><button class="ghost" data-ibno="1">취소</button></div></div>`:
+    `<div class="row" style="margin:0">${post?`<button class="go" data-ibpost="${id}">올리기</button>`:""}${x.kind==="ig_post"?`<button class="go" data-ibig="${id}">사진 골라서 올리기</button>`:""}<button class="ghost" data-ibdone="${id}">${post||x.kind==="ig_post"?"이미 처리함":"확인했어요"}</button><button class="ghost" data-ibskip="${id}">버리기</button></div>`}</div>`}).join("")}</div>`;
+}
+async function ibSet(id,f){try{await db.collection("inbox").doc(id).update(f)}catch(e){ibMsg[id]=["저장을 못 했어요. 다시 눌러 주세요.","bad"];ibRender()}}
+async function acctOf(con){if(ibAcct[con])return ibAcct[con];const c=await wcall("get_connectors",{include_actions:false,include_options:false});
+  for(const v of (Array.isArray(c)?c:[]))if(v.accounts&&v.accounts[0])ibAcct[v.id]=v.accounts[0].id;if(!ibAcct[con])throw{code:"_noacct"};return ibAcct[con]}
+async function ibPost(id){
+  const x=inbox.find(v=>v.id===id);if(!x)return;const t=(x._edit??x.body??"").trim();
+  ibAsk=null;ibMsg[id]=["올리는 중…",""];ibRender();
+  try{
+    const con=x.kind.startsWith("ig")?"instagram":"threads",acc=await acctOf(con);
+    const P=x.kind==="ig_reply"?{action:"reply_to_comment",params:{comment_id:x.target,message:t.slice(0,2200)}}
+      :x.kind==="th_reply"?{action:"create_reply",params:{reply_to_id:x.target,text:t.slice(0,500)}}
+      :{action:"create_text_post",params:{text:t.slice(0,500)}};
+    await wcall("execute_action",{connector:con,account:acc,...P});
+    ibMsg[id]=["올렸어요.","ok"];addLog(T[3],"검토함: "+(x.title||""));await ibSet(id,{status:"done",body:t,doneAt:new Date().toISOString()})}
+  catch(e){ibMsg[id]=[e&&e.code==="_noacct"?"계정을 못 찾았어요.":["server_unavailable","upstream_error"].includes(e&&e.code)?"올라갔는지 확실하지 않아요. 앱에서 먼저 확인하세요.":errText(e),"bad"]}
+  ibRender()}
+document.addEventListener("click",e=>{
+  const g=k=>e.target.closest("[data-"+k+"]");let b;
+  if(b=g("ibpost")){const x=inbox.find(v=>v.id===b.dataset.ibpost);if(x&&(x._edit??x.body??"").trim()){ibAsk=x.id;ibRender()}}
+  else if(b=g("ibyes"))ibPost(b.dataset.ibyes);
+  else if(g("ibno")){ibAsk=null;ibRender()}
+  else if(b=g("ibdone"))ibSet(b.dataset.ibdone,{status:"done",doneAt:new Date().toISOString()});
+  else if(b=g("ibskip"))ibSet(b.dataset.ibskip,{status:"skipped",doneAt:new Date().toISOString()});
+  else if(b=g("ibig")){const x=inbox.find(v=>v.id===b.dataset.ibig);if(!x)return;ig.cap=(x._edit??x.body??"").slice(0,2200);cur=T.find(t=>t.id==="social");plan();panel(cur);location.hash="social";
+    ig.msg="검토함 글을 넣어 뒀어요. 사진을 고르고 올리세요. 다 올리면 검토함에서 [이미 처리함]을 눌러 주세요.";ig.cls="ok";igRender();$("#ig").scrollIntoView({behavior:"smooth"})}
+});
+document.addEventListener("input",e=>{const id=e.target.dataset&&e.target.dataset.ib;if(id){const x=inbox.find(v=>v.id===id);if(x)x._edit=e.target.value}});
+function ibStart(){
+  const tm=setTimeout(()=>{if(!ibLoaded){ibLoaded=true;ibRender()}},10000);
+  db.collection("inbox").onSnapshot(sn=>{clearTimeout(tm);const ed={};inbox.forEach(x=>{if(x._edit!==undefined)ed[x.id]=x._edit});
+    inbox=sn.docs.map(d=>({...d.data(),id:d.id,...(ed[d.id]!==undefined?{_edit:ed[d.id]}:{})}));ibLoaded=true;
+    const f=document.activeElement;if(f&&f.dataset&&f.dataset.ib)return;ibRender()},()=>{clearTimeout(tm);ibLoaded=true;ibRender()})}
+ibRender();
 $("#panel").addEventListener("change",async e=>{
   const k=e.target.dataset&&e.target.dataset.pick;if(!k)return;const f=e.target.files&&e.target.files[0];if(!f)return;
   const o=k==="ig"?ig:th,R=k==="ig"?igRender:thRender;o.msg="사진 준비 중…";o.cls="";R();
@@ -441,7 +505,7 @@ $("#panel").addEventListener("input",e=>{if(e.target.id==="q")try{localStorage.s
 $("#panel").addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"&&(e.ctrlKey||e.metaKey))run()});
 plan();
 const h=location.hash.slice(1),ht=T.find(t=>t.id===h);if(ht){cur=ht;plan();panel(ht)}
-if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{})}
+if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{});claude.use("db").then(d=>{if(d){db=d;ibRender();ibStart()}}).catch(()=>{})}
 }
 </script>
 </body>
