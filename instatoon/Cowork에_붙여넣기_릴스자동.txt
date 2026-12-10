@@ -1,0 +1,69 @@
+아래 두 가지를 해줘.
+
+(1) 아래 [파일] 내용을 C:\Users\UserK\Desktop\인스타툰\_자동화\make_reel.py 로 저장해줘 (이미 있으면 덮어쓰지 말고 make_reel_v2.py).
+
+(2) 새 예약 작업을 만들어줘. 이름 "도배24 예고 릴스 자동 만들기", 매일 18:37 (한국시간), 이 컴퓨터의 인스타툰 폴더 사용. 프롬프트는 [작업] 내용 그대로.
+
+[작업]
+도배24 인스타툰 예고 릴스 자동 만들기. 직접 인스타에 올리지 않는다. 안내는 한국어로 짧게.
+폴더: C:\Users\UserK\Desktop\인스타툰 (remote-devices 도구 device_list_dir / device_stage_files / device_commit_files, 지연 로드면 ToolSearch로 먼저. 연결 안 되면 PushNotification "폴더 연결 안 됨"만 보내고 끝).
+1. 폴더를 recursive로 본다. 편 폴더(epN 또는 epNN_제목) 안에서 이름이 01~10 숫자로 시작하는 그림이 있는 하위 폴더(게시용, 게시용_10장 등)를 찾는다. 그중 01과 02가 있고, 그 편 폴더의 "릴스" 폴더에 "_릴스예고.mp4"로 끝나는 파일이 아직 없는 편 중 번호가 가장 큰 1개를 고른다 (ep4와 ep04는 같은 4). 없으면 "오늘 만들 릴스 없음" PushNotification 후 끝.
+2. 그 게시용 폴더의 01~08 그림, _자동화\make_reel.py, _자동화\NanumBrush.ttf 를 stage한다. 그 편 대본(epNN_대본.txt)이나 GPT 요청 파일도 읽는다.
+3. 첫 장면 자막 2줄을 정한다: 윗줄 = 그 화 장면을 가리키는 짧은 말(12자 이내, 쉼표로 끝, 예: "창틀 아래 이 얼룩,"), 아랫줄 = 궁금하게 만드는 질문(14자 이내, 예: "도배만 하면 끝일까요?"). 정답은 쓰지 않는다.
+4. 필요하면 pip install pillow imageio-ffmpeg. 실행: python3 make_reel.py <stage한 게시용 폴더> NanumBrush.ttf /mnt/user-data/outputs/epNN_릴스예고.mp4 <화번호> "<윗줄>" "<아랫줄>". 오류가 나면 한 번 고쳐서 다시, 그래도 안 되면 PushNotification으로 이유 한 줄.
+5. device_commit_files로 그 편 폴더의 "릴스" 폴더에 epNN_릴스예고.mp4 저장 (같은 이름 있으면 저장 안 함).
+6. 릴스 캡션도 만든다: 첫 줄 질문, 3~4줄 초보 사장 말투(이모지 0~1개), 정답은 안 쓰고 "정리한 건 피드 N화에 올려뒀어요", 끝에서 두 번째 줄 그 화 주제에 맞는 보내기 유도("이런 ○○ 있는 집 친구한테 보내주세요"), 마지막 줄 해시태그 3~5개(#도배툰 #세종도배 포함). AI 오피스 검토함에 넣는다: ToolSearch "select:mcp__claude-artifacts__db_write", slug "977136d1-3104-49ba-b2f2-2bc672e63de8", op set, path "inbox/reel-epNN", {kind:"plan", title:"N화 예고 릴스 캡션 (19:30)", body:<캡션>, created:<지금 한국시간 "YYYY-MM-DDTHH:MM:00">, status:"new", source:"마케팅팀"}.
+7. SendUserFile로 mp4를 보내고 PushNotification: "N화 예고 릴스 준비됨 → 19:30에 올리기 (캡션은 검토함)".
+주의: 기존 파일은 지우거나 덮어쓰지 않는다. 소리는 넣지 않는다(올릴 때 인스타에서 고름).
+
+[파일]
+# 도배툰 예고 릴스 자동 만들기 (궁금증 유발형, 13초, 1080x1920)
+# 사용: python3 make_reel.py <게시용 폴더> <폰트.ttf> <출력.mp4> <화번호> "<첫 자막 윗줄>" "<첫 자막 아랫줄>"
+# 게시용 폴더 안 파일 이름 앞 두 자리로 순서를 찾음: 01 표지, 02~05 4컷, 06 노트, 08 현장 사진
+# 필요: pip install pillow imageio-ffmpeg  (ffmpeg가 없으면 imageio-ffmpeg 것을 씀)
+import sys,os,glob,shutil,subprocess
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
+folder,FONT,OUT,EP,H1,H2=sys.argv[1:7]
+def ffbin():
+    if shutil.which('ffmpeg'): return 'ffmpeg'
+    import imageio_ffmpeg; return imageio_ffmpeg.get_ffmpeg_exe()
+def pick(n):
+    for f in sorted(glob.glob(os.path.join(folder,'*'))):
+        b=os.path.basename(f)
+        if b[:2]==n and b.lower().endswith(('.png','.jpg','.jpeg','.webp')): return f
+    return None
+W,H,FPS=1080,1920,30;BG=(246,239,228);DK=(60,45,35);OR=(232,112,40)
+fb=ImageFont.truetype(FONT,120);fm=ImageFont.truetype(FONT,90);fs=ImageFont.truetype(FONT,64);fq=ImageFont.truetype(FONT,200)
+def fit(path,top=0.0):
+    im=Image.open(path).convert('RGB')
+    if top: im=im.crop((0,int(im.height*top),im.width,im.height))
+    IW,IH=1080,1350;s=max(IW/im.width,IH/im.height);im=im.resize((int(im.width*s)+1,int(im.height*s)+1),Image.LANCZOS)
+    l=(im.width-IW)//2;t=(im.height-IH)//2;return im.crop((l,t,l+IW,t+IH))
+first=pick('08') or pick('01')
+S=[(fit(first),1.6,H1,H2,None)]
+if pick('02'): S.append((fit(pick('02')),1.8,'','',None))
+if pick('03'): S.append((fit(pick('03')),2.0,'','',None))
+if pick('04'): S.append((fit(pick('04'),0.35),2.0,'','',None))
+if pick('06'): S.append((fit(pick('06')).filter(ImageFilter.GaussianBlur(28)),2.2,'','정리 노트는…','lock'))
+S.append((fit(pick('01')),3.4,'궁금하셨죠?',f'답은 피드 {EP}화에서','end'))
+p=subprocess.Popen([ffbin(),'-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
+ '-f','lavfi','-i','anullsrc=r=44100:cl=stereo','-shortest','-c:v','libx264','-pix_fmt','yuv420p','-crf','20','-c:a','aac','-movflags','+faststart',OUT],stdin=subprocess.PIPE)
+def ct(d,y,s,f,c):
+    w=d.textlength(s,font=f);d.text(((W-w)/2,y),s,font=f,fill=c)
+for src,sec,t1,t2,mode in S:
+    n=int(sec*FPS)
+    for i in range(n):
+        z=1.12-0.12*min(i/6,1)+0.04*(i/n)
+        cw,ch=int(1080/z),int(1350/z);ox,oy=(1080-cw)//2,(1350-ch)//2
+        fr=src.crop((ox,oy,ox+cw,oy+ch)).resize((1080,1350),Image.BILINEAR)
+        c=Image.new('RGB',(W,H),BG);c.paste(fr,(0,330))
+        if i<2: c=Image.new('RGB',(W,H),(255,255,255))
+        d=ImageDraw.Draw(c)
+        if i>=3:
+            if t1: ct(d,45,t1,fm,DK)
+            if t2: ct(d,160,t2,fb,OR)
+            if mode=='lock': ct(d,880,'?  ?  ?',fq,DK)
+        if mode=='end' and i>=10:
+            d.rectangle((0,1690,W,1920),fill=OR);ct(d,1740,'저장 · 팔로우하고 다음 화 받기',fs,(255,255,255))
+        p.stdin.write(c.tobytes())
+p.stdin.close();p.wait();print('OK',OUT)
