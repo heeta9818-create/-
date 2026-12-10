@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도배24 세종점</title>
+<meta name="claude:search" content="도배 자재 가게의 한 페이지 홍보 사이트입니다. 도배 기사님과 직접 도배하는 손님이 각자 맞는 안내로 바로 넘어가고, 인스타툰 소개와 인스타·스레드 팔로우 버튼이 있으며, 화면 아래 버튼으로 전화나 문자를 겁니다. 주황과 흰색, 큰 글씨, 세워 둔 벽지 롤과 작업대에서 벽지 뒷면에 풀칠하는 그림이 있는 랜딩 페이지입니다.">
+<meta name="description" content="세종 도배 자재는 도배24 세종점. LX지인·신한·제일벽지, 풀바름, 부자재, 세종·근교 배달. 오픈특가 2026년 12월~2027년 1월. 010-9702-9818">
+<meta property="og:type" content="website">
+<meta property="og:title" content="도배24 세종점 · 세종 도배 자재">
+<meta property="og:description" content="벽지·풀·부자재 한 곳에서. 풀 발라서 드리고 세종·근교 배달. 오픈특가 진행 중.">
+<meta property="og:url" content="https://dobae24-sejong.netlify.app/">
+<meta property="og:image" content="https://dobae24-sejong.netlify.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ko_KR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: 동네 자재 가게 간판처럼 크고 또렷하게, 나이 있는 기사님도 한눈에
+   IDEA 가게 앞 주황 간판 + 벽지 샘플북: 굵은 띠와 벽지 무늬 조각
+   PICTURE 주황 벽 앞에 세워 둔 벽지 롤 묶음과 풀 통 (가게 진열대 장면)
+   COLOUR 흰 바탕, 주황 #ff6a00 큰 면, 먹색 글씨, 연주황 #fff1e6 구역 / 밤: #17120e
+   TYPE Black Han Sans(간판 글씨) + Noto Sans KR
+   LAYOUT 노트북: 제목·버튼 위, 그림 넓게 아래 / 폰: 제목, 그림, 버튼 순서, 아래 전화 바 고정 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17120e);--ink:light-dark(#1b1410,#f6efe8);--sub:light-dark(#5b4f46,#c9bcb0);--or:#ff6a00;--ord:light-dark(#d95500,#ff8a3d);--pale:light-dark(#fff1e6,#241a12);--line:light-dark(#f1d9c6,#3a2b1f);--card:light-dark(#ffffff,#1f1812)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px;word-break:keep-all}
+a{color:inherit}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.4vw,44px)}
+h3{font-size:24px}
+p{margin:0}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.top{position:sticky;top:0;z-index:5;background:var(--or);color:#fff;padding:10px max(5vw,16px)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;justify-content:space-between}
+.logo{font-family:"Black Han Sans",sans-serif;font-size:26px;text-decoration:none;white-space:nowrap}
+.logo small{font-family:"Noto Sans KR",sans-serif;font-size:15px;font-weight:700;margin-left:6px}
+.top nav{display:flex;flex-wrap:wrap;gap:4px 18px;font-weight:700;font-size:16px}
+.top nav a{text-decoration:none;padding:6px 0}
+.top nav a:hover{text-decoration:underline}
+.hero{background:var(--pale);padding-bottom:0}
+.sale{display:inline-block;background:var(--ink);color:var(--bg);font-weight:900;font-size:16px;padding:6px 14px;border-radius:999px;margin-bottom:18px}
+.hero h1{font-size:clamp(40px,7vw,76px);line-height:1.05}
+.hero h1 b{display:block;font-weight:400}
+.lead{font-size:20px;color:var(--sub);margin:16px 0 26px;max-width:36em}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px}
+.pick a{display:block;text-decoration:none;border-radius:16px;padding:18px 22px;min-height:96px;border:3px solid var(--or);background:var(--card);transition:transform .15s}
+.pick a:hover,.pick a:focus-visible{transform:translateY(-3px)}
+.pick a:focus-visible,.bar a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.pick a.main{background:var(--or);color:#fff}
+.pick strong{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:28px;line-height:1.2}
+.pick span{font-size:16px;font-weight:700}
+.fig{position:relative;height:clamp(220px,30vw,340px);margin-top:28px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;gap:10px 24px;margin-bottom:26px}
+.sec-head p{color:var(--sub);font-size:18px}
+.tag{display:inline-block;background:var(--or);color:#fff;font-weight:900;font-size:15px;padding:4px 12px;border-radius:8px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--sub)}
+.card .big{font-family:"Black Han Sans",sans-serif;font-size:34px;color:var(--ord);line-height:1.1;margin-bottom:6px;white-space:nowrap}
+.brands{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.brands span{background:var(--pale);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:700;font-size:16px}
+.pro{background:var(--bg)}
+.self{background:var(--pale)}
+.cmp{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:17px}
+.cmp th,.cmp td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp thead th{background:var(--or);color:#fff;font-size:18px}
+.cmp tbody th{width:7em;color:var(--sub);font-weight:700}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.steps li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border-radius:14px;padding:16px;border:2px solid var(--line)}
+.steps li i{font-style:normal;font-family:"Black Han Sans",sans-serif;font-size:26px;width:52px;height:52px;border-radius:50%;background:var(--or);color:#fff;display:grid;place-items:center}
+.steps b{display:block;font-size:19px}
+.steps span{color:var(--sub)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.toon{background:var(--bg)}
+.eps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px;margin-bottom:22px}
+.ep{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:6px;align-content:start}
+.ep em{font-style:normal;font-weight:900;font-size:15px;color:var(--ord)}
+.ep b{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:24px;line-height:1.25}
+.ep span{color:var(--sub);font-size:16px}
+.ep.next{background:var(--pale);border-style:dashed}
+.who{display:flex;flex-wrap:wrap;gap:10px 22px;color:var(--sub);font-size:16px;margin-bottom:22px}
+.who b{color:var(--ink)}
+.follow{display:flex;flex-wrap:wrap;gap:12px}
+.follow a{display:inline-flex;align-items:center;min-height:52px;padding:12px 22px;border-radius:14px;font-weight:900;text-decoration:none;font-size:18px;background:var(--or);color:#fff}
+.follow a.th{background:var(--ink);color:var(--bg)}
+.follow a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+footer a{color:inherit}
+.shop{background:var(--or);color:#fff}
+.shop .sec-head p{color:#fff}
+.info{display:grid;gap:14px}
+.row{display:grid;grid-template-columns:6em minmax(0,1fr);gap:12px;padding-bottom:14px;border-bottom:2px solid rgba(255,255,255,.35)}
+.row dt{font-weight:900}
+.row dd{margin:0;font-size:20px;font-weight:700}
+.tel{font-family:"Black Han Sans",sans-serif;font-size:clamp(28px,4vw,40px);font-weight:400;text-decoration:none;white-space:nowrap;display:block;line-height:1.3}
+.btn{display:inline-block;margin-top:14px;background:#fff;color:#1b1410;font-weight:900;text-decoration:none;padding:12px 20px;border-radius:12px;min-height:48px}
+.delivery{background:rgba(0,0,0,.14);border-radius:16px;padding:22px}
+.delivery ul{margin:10px 0 0;padding-left:1.2em}
+.delivery li{margin:6px 0}
+footer{background:var(--ink);color:var(--bg);padding:28px max(5vw,16px);font-size:15px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:2px solid var(--line)}
+.bar a{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:14px;text-decoration:none;font-weight:900;font-size:19px;background:var(--or);color:#fff}
+.bar a.sms{background:var(--ink);color:var(--bg)}
+.bar small{font-weight:700;font-size:14px;opacity:.9}
+@media(max-width:720px){.two{grid-template-columns:minmax(0,1fr)}.top nav{display:none}}
+@media(max-width:600px){.pick{grid-template-columns:minmax(0,1fr)}.cmp{font-size:16px}.cmp th,.cmp td{padding:10px 8px}.cmp tbody th{width:5em}.bar small{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pick a{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top">도배24 <small>세종점</small></a>
+    <nav aria-label="바로가기">
+      <a href="#pro">기사님</a>
+      <a href="#self">직접 하실 분</a>
+      <a href="#toon">인스타툰</a>
+      <a href="#shop">매장·배달</a>
+    </nav>
+  </div>
+</header>
+
+<section class="band hero" id="top">
+  <div class="wrap">
+    <span class="sale">오픈특가 · 2026년 12월 ~ 2027년 1월</span>
+    <h1>세종 도배 자재는<b>도배24 세종점</b></h1>
+    <p class="lead">벽지, 풀, 부자재까지 한 곳에서. 풀 발라서 드리고, 세종·근교는 배달해 드립니다.</p>
+    <div class="pick">
+      <a class="main" href="#pro"><strong>기사님이세요?</strong><span>자재 주문 · 풀바름 · 배달</span></a>
+      <a href="#self"><strong>직접 하실 건가요?</strong><span>벽지 고르기 · 풀 발라 드림</span></a>
+    </div>
+    <div class="fig" aria-hidden="true"><svg id="scene"></svg></div>
+  </div>
+</section>
+
+<section class="band pro" id="pro">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="tag">기사님용</span><h2>현장 자재, 전화 한 통이면 됩니다</h2></div>
+      <p>오픈특가 기간에는 모든 기사님께 우수거래처 가격으로 드립니다.</p>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>취급 벽지</h3>
+        <p>합지·실크·천장지 모두 있습니다.</p>
+        <div class="brands"><span>LX지인</span><span>신한벽지</span><span>제일벽지</span></div>
+      </div>
+      <div class="card">
+        <h3>풀바름 작업</h3>
+        <p>가게에서 풀 발라서 드립니다. 벽지와 풀바름을 같이 맡기시면 세트 할인이 붙습니다.</p>
+      </div>
+      <div class="card">
+        <div class="big">15만 원 이상</div>
+        <p style="font-weight:700;margin-bottom:4px">벽지 + 부자재 포함 금액</p>
+        <h3>배달 무료</h3>
+        <p>세종·근교 직접 배달. 처음 거래하시는 기사님은 첫 주문 배달 무료입니다.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band self" id="self">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="tag">직접 하실 분</span><h2>처음이어도 괜찮습니다</h2></div>
+      <p>어떤 벽지가 맞는지 모르겠으면 그냥 전화 주세요. 방 크기만 알려주시면 같이 골라 드립니다.</p>
+    </div>
+    <div class="two">
+      <div>
+        <h3 style="margin-bottom:12px">합지와 실크, 뭐가 다른가요?</h3>
+        <div class="scroll">
+        <table class="cmp">
+          <thead><tr><th></th><th>합지</th><th>실크</th></tr></thead>
+          <tbody>
+            <tr><th>재질</th><td>종이</td><td>겉에 비닐 코팅</td></tr>
+            <tr><th>가격</th><td>더 저렴</td><td>더 비쌈</td></tr>
+            <tr><th>청소</th><td>물걸레 어려움</td><td>물걸레 가능</td></tr>
+            <tr><th>혼자 하기</th><td>쉬운 편</td><td>어려운 편 (초배 필요)</td></tr>
+            <tr><th>추천</th><td>원룸, 세입자, 처음 해보는 분</td><td>오래 살 집, 주방·아이 방</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-bottom:12px">이렇게 하시면 됩니다</h3>
+        <ol class="steps">
+          <li><i>1</i><div><b>전화나 문자로 문의</b><span>방 개수, 대략 평수를 알려주세요.</span></div></li>
+          <li><i>2</i><div><b>벽지 고르기</b><span>매장에서 샘플을 직접 보고 고르실 수 있습니다.</span></div></li>
+          <li><i>3</i><div><b>풀 발라서 받기</b><span>가게에서 풀 발라 드리면 집에서 바로 붙이면 됩니다.</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band toon" id="toon">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="tag">인스타툰</span><h2>초보 사장의 도배 배우기</h2></div>
+      <p>가게를 새로 맡은 초보 사장이 베테랑 기사님께 배운 도배·집 관리 이야기를 만화로 올립니다.</p>
+    </div>
+    <div class="who"><span><b>초보 사장</b> 앞치마 두른 가게 사장</span><span><b>김반장님</b> 수건 두른 베테랑 도배 기사</span></div>
+    <div class="eps">
+      <div class="ep"><em>첫 이야기</em><b>도배 가게를 맡았습니다</b><span>벽지 판매부터 풀칠, 배달까지 하나씩 배우는 이야기의 시작.</span></div>
+      <div class="ep"><em>결로 편</em><b>창틀이 자꾸 젖어요</b><span>추운 아침 유리 안쪽부터 젖으면 결로, 비 온 뒤 틈부터 젖으면 빗물. 벽지보다 물길 먼저.</span></div>
+      <div class="ep next"><em>다음 이야기</em><b>결로와 누수, 이렇게 구분해요</b><span>팔로우해 두시면 올라올 때 바로 보실 수 있어요.</span></div>
+    </div>
+    <div class="follow">
+      <a href="https://www.instagram.com/dobae24_sejong/" target="_blank" rel="noopener">인스타그램 팔로우 @dobae24_sejong</a>
+      <a class="th" href="https://www.threads.net/@dobae24_sejong" target="_blank" rel="noopener">스레드에서 보기</a>
+    </div>
+  </div>
+</section>
+
+<section class="band shop" id="shop">
+  <div class="wrap two">
+    <div>
+      <div class="sec-head"><div><h2>매장 안내</h2></div></div>
+      <dl class="info">
+        <div class="row"><dt>주소</dt><dd>세종 당암길 46-100<br><a class="btn" href="https://map.naver.com/p/search/%EC%84%B8%EC%A2%85%20%EB%8B%B9%EC%95%94%EA%B8%B8%2046-100" target="_blank" rel="noopener">네이버 지도로 보기</a></dd></div>
+        <div class="row"><dt>영업시간</dt><dd>월~토 오전 8:00 ~ 오후 6:30<br><span style="font-size:16px;font-weight:400">월~토 영업 · 일요일 쉽니다</span></dd></div>
+        <div class="row"><dt>주차</dt><dd>넓은 주차 공간 있습니다</dd></div>
+        <div class="row"><dt>전화·문자</dt><dd><a class="tel" href="tel:01097029818">010-9702-9818</a><a class="tel" href="tel:01085491885">010-8549-1885</a></dd></div>
+      </dl>
+    </div>
+    <div class="delivery">
+      <h3>배달 안내</h3>
+      <ul>
+        <li>세종·근교 직접 배달 (지역은 전화로 확인)</li>
+        <li>부자재 포함 15만 원 이상: 배달비 무료</li>
+        <li>부자재 포함 15만 원 미만: 배달비 5,000원</li>
+        <li>처음 거래하시는 기사님: 첫 주문 무료</li>
+        <li>매장 앞 주차 넓어서 직접 실어 가셔도 편합니다</li>
+        <li>급한 주문도 전화 주시면 최대한 맞춰 드립니다</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>도배24 세종점 · 세종 당암길 46-100</span>
+    <span>문의 010-9702-9818 · 010-8549-1885</span>
+    <span>인스타그램 <a href="https://www.instagram.com/dobae24_sejong/" target="_blank" rel="noopener">@dobae24_sejong</a></span>
+  </div>
+</footer>
+
+<nav class="bar" aria-label="연락하기">
+  <a href="tel:01097029818">전화하기 <small>010-9702-9818</small></a>
+  <a class="sms" href="sms:01097029818">문자 보내기 <small>010-9702-9818</small></a>
+</nav>
+
+<script>
+{
+const s=document.getElementById('scene');
+const cols=['#f6f1ea','#d9cbb8','#c3ccc8','#ead6c3','#aebaa8'];
+const hs=[.62,.8,.7,.88,.66];
+const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const g=H-6,small=W<520;
+  let o=`<defs>
+<linearGradient id="cy" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".28" stop-color="#fff" stop-opacity=".3"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<linearGradient id="cx" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9dbe6" stop-opacity=".8"/><stop offset="1" stop-color="#e2ecf2" stop-opacity=".6"/></linearGradient>
+</defs>`;
+  /* 세워 둔 벽지 롤 */
+  const L0=W*.04,L1=small?W*.34:W*.45,n=small?2:5;
+  const r=Math.min(H*.12,(L1-L0)/(n*2.5)),step=n>1?(L1-L0-2*r)/(n-1):0;
+  for(let i=0;i<n;i++){
+    const x=L0+r+i*step,h=H*hs[i],y=g-h,c=cols[i],ly=y+h*.42;
+    o+=`<ellipse cx="${x+r*.4}" cy="${g}" rx="${r*1.25}" ry="${r*.22}" fill="#000" opacity=".12"/>`;
+    o+=`<rect x="${x-r}" y="${y}" width="${r*2}" height="${h}" fill="${c}"/>`;
+    o+=`<rect x="${x-r}" y="${ly}" width="${r*2}" height="${r*.75}" fill="#fff"/><rect x="${x-r}" y="${ly}" width="${r*2}" height="${r*.17}" fill="#ff6a00"/>`;
+    o+=`<path d="M${x-r*.55} ${ly+r*.4}h${r*1.1}M${x-r*.55} ${ly+r*.56}h${r*.7}" stroke="#9a8f86" stroke-width="${Math.max(1.5,r*.06)}"/>`;
+    o+=`<rect x="${x-r}" y="${y}" width="${r*2}" height="${h}" fill="url(#cy)"/>`;
+    o+=`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.3}" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.3}" fill="#fff" opacity=".35"/>`;
+    o+=`<ellipse cx="${x}" cy="${y}" rx="${r*.42}" ry="${r*.13}" fill="#c9a27a"/><ellipse cx="${x}" cy="${y}" rx="${r*.3}" ry="${r*.09}" fill="#5a4330"/>`;
+  }
+  o+=`<rect x="0" y="${g}" width="${W}" height="6" fill="var(--ord)"/>`;
+  /* 풀칠 작업대: 롤을 펴서 뒷면에 풀칠 */
+  const t0=small?W*.38:W*.5,t1=W*.97,tw=t1-t0,fy=g-H*.12,by=g-H*.62,ins=tw*.07;
+  o+=`<rect x="${t0+6}" y="${fy}" width="8" height="${g-fy}" fill="#7a5c45"/><rect x="${t1-14}" y="${fy}" width="8" height="${g-fy}" fill="#7a5c45"/>`;
+  o+=`<polygon points="${t0+ins},${by} ${t1-ins},${by} ${t1},${fy} ${t0},${fy}" fill="#e3ab74"/>`;
+  o+=`<rect x="${t0}" y="${fy}" width="${tw}" height="${H*.035}" fill="#b5703c"/>`;
+  const R=H*.075,c0=t0+tw*.2,c1=t1-tw*.2,cy=by+R*.55,sy=cy+R*.55,sp=tw*.035;
+  const sx0=c0+2,sx1=c1-2;
+  /* 펼친 벽지 (뒷면) */
+  o+=`<polygon points="${sx0},${sy} ${sx1},${sy} ${sx1+sp},${fy} ${sx0-sp},${fy}" fill="#fbf8f3" stroke="#e2d8ca"/>`;
+  o+=`<rect x="${sx0-sp}" y="${fy}" width="${sx1-sx0+sp*2}" height="${H*.07}" fill="#efe8dd" stroke="#e2d8ca"/>`;
+  /* 풀 바른 부분 */
+  const k=.42,py=sy+(fy-sy)*k,lx=sx0-sp*k,rx2=sx1+sp*k;
+  o+=`<polygon points="${lx},${py} ${rx2},${py} ${sx1+sp},${fy} ${sx0-sp},${fy}" fill="url(#pa)"/>`;
+  o+=`<rect x="${sx0-sp}" y="${fy}" width="${sx1-sx0+sp*2}" height="${H*.07}" fill="url(#pa)"/>`;
+  for(let j=1;j<4;j++){const yy=py+(fy-py)*j/4,ww=(rx2-lx);o+=`<path d="M${lx+ww*.08} ${yy} q${ww*.2} ${-4} ${ww*.4} 0 t${ww*.4} 0" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/>`;}
+  /* 누워 있는 롤 (겉면) */
+  o+=`<rect x="${c0}" y="${cy-R}" width="${c1-c0}" height="${R*2}" fill="#aebaa8"/><rect x="${c0}" y="${cy-R}" width="${c1-c0}" height="${R*2}" fill="url(#cx)"/>`;
+  o+=`<ellipse cx="${c0}" cy="${cy}" rx="${R*.38}" ry="${R}" fill="#c4cfbf"/>`;
+  for(let q=.78;q>.3;q-=.16)o+=`<ellipse cx="${c0}" cy="${cy}" rx="${R*.38*q}" ry="${R*q}" fill="none" stroke="#8e9c89" stroke-width="1.2"/>`;
+  o+=`<ellipse cx="${c0}" cy="${cy}" rx="${R*.13}" ry="${R*.32}" fill="#5a4330"/>`;
+  /* 풀칠 롤러 */
+  const rw=(sx1-sx0)*.48,rh=Math.max(14,H*.055),mx=(sx0+sx1)/2+tw*.04,re=mx+rw/2;
+  o+=`<path d="M${re} ${py}h${tw*.03}L${re+tw*.11} ${fy+H*.02}" fill="none" stroke="#5b4f46" stroke-width="5" stroke-linejoin="round"/>`;
+  o+=`<path d="M${re+tw*.11} ${fy+H*.02}L${re+tw*.17} ${fy+H*.075}" stroke="#ff6a00" stroke-width="${Math.max(10,H*.04)}" stroke-linecap="round"/>`;
+  o+=`<rect x="${mx-rw/2}" y="${py-rh/2}" width="${rw}" height="${rh}" rx="${rh/2}" fill="#f4efe6" stroke="#cfc4b4"/><rect x="${mx-rw/2}" y="${py-rh/2}" width="${rw}" height="${rh}" rx="${rh/2}" fill="url(#cx)"/>`;
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=o;
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
