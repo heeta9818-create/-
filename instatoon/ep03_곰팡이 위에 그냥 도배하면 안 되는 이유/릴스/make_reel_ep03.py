@@ -14,12 +14,13 @@ def ct(d,y,s,font,c,stroke=0,sc=None):
     w=d.textlength(s,font=font);d.text(((W-w)/2,y),s,font=font,fill=c,stroke_width=stroke,stroke_fill=sc)
 # (그림, 초, 윗줄(붓글씨), 아랫줄(굵게 주황), 효과)
 S=[
- (img('01',crop=(380,300,1080,1175)),1.7,'벽지 뜯었더니…','이게 나왔어요','shake'),
- (img('02'),2.2,'시작은','검은 점 몇 개',None),
+ (img('08',crop=(250,160,830,885)),1.8,'실제 현장 벽 모서리,','덮으면 끝일까요?',None),
+ (img('01',crop=(380,300,1080,1175)),1.6,'벽지 뜯었더니…','이게 나왔어요','shake'),
+ (img('02'),1.9,'시작은','검은 점 몇 개',None),
  (img('03'),2.3,'근데 김반장님이','"뒤부터 보자"','shake'),
- (img('04'),2.2,'덮으면','또 올라온대요',None),
+ (img('04'),2.0,'덮으면','또 올라온대요',None),
  (img('05'),2.2,'이제 붙이면 되죠?','"아직."',None),
- (img('06',blur=22),1.8,'순서는','딱 4단계','lock'),
+ (img('06',blur=22),1.6,'순서는','딱 4단계','lock'),
  (img('01'),2.4,'검은 점, 벽지로 덮으면 끝?','답은 피드 3화','end'),
 ]
 p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-',
