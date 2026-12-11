@@ -25,6 +25,6 @@ else:
     d.rectangle([qx,qy,qx+q,qy+q],outline=(180,180,180),width=8); c(qy+q/2-40,"QR 자리",f(GO,70),(170,170,170))
 c(qy+q+30,"QR 찍고 친구 추가!",f(GO,72))
 d.rectangle([0,1870,W,2010],fill=ORG)
-c(1895,"친구 추가하면 벽지 1,000원 할인",f(GO,78),"white")
+c(1895,"친구 추가하면 벽지 롤당 1,000원 할인",f(GO,78),"white")
 c(2030,"안 뜯은 새 벽지 무료 반품  ·  010-9702-9818",f(GO,44))
 im.save(OUT); print(OUT)
