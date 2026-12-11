@@ -115,6 +115,34 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
 .ecc th{font-size:13px;color:var(--sub)}
 .ecc p{font-size:13px;color:var(--sub);margin:10px 0 0}
 @media(prefers-reduced-motion:no-preference){.room .st.busy{animation:p 1.2s ease-in-out infinite}@keyframes p{50%{opacity:.55}}}
+/* 진짜 사무실 분위기 */
+.board{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:#10131a;color:#e8eaf0;border-radius:6px;padding:10px 14px;margin-bottom:10px;font-size:14px}
+.board .clk{font:700 22px/1 "IBM Plex Sans KR",monospace;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.board .open{padding:2px 10px;border-radius:99px;background:#2f8a3a;font-weight:700}.board .open.off{background:#5b6170}
+.board .sch{flex-basis:100%;font-size:13px;color:#c9cedb}.board .sch summary{cursor:pointer;color:#ffd166}.board .sch ol{margin:6px 0 0;padding-left:18px;columns:2 220px}.board .sch li.past{color:#7d8496}.board .sch em{color:#7CFC8A;font-style:normal}
+.board .cnt b{color:#ffd166}.board .tick{flex:1 1 220px;color:#9aa1b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plan{background-color:var(--floor);background-image:linear-gradient(90deg,color-mix(in srgb,var(--line) 5%,transparent) 1px,transparent 1px),linear-gradient(color-mix(in srgb,var(--line) 5%,transparent) 1px,transparent 1px);background-size:22px 22px}
+.room{background-image:repeating-linear-gradient(90deg,transparent 0 30px,color-mix(in srgb,var(--c) 6%,transparent) 30px 31px)}
+.room.top{border-top-width:6px;border-top-style:double}
+.room .who{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.room .task{font-size:12px;background:color-mix(in srgb,var(--c) 14%,var(--card));border-left:3px solid var(--c);padding:3px 6px;border-radius:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .st.busy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7CFC8A;margin-right:5px;vertical-align:1px}
+.room .scr{fill:#2a303c}.room.work .scr{fill:var(--c)}
+.room.work .ln{opacity:1}.room .ln{opacity:0}
+.room .zz{opacity:.5}
+.room.work .zz{display:none}
+.plan.night .room{filter:brightness(.9) saturate(.7)}
+.room .st{white-space:nowrap}
+.room svg{height:76px}
+.plan.night .room.work{filter:none}
+.hall{gap:18px;font-size:13px}
+.hall span{display:inline-flex;align-items:center;gap:4px}
+@media(prefers-reduced-motion:no-preference){
+ .room.work .ln{animation:ty 1s steps(4) infinite}.room.work .ln:nth-of-type(2n){animation-delay:.35s}
+ @keyframes ty{0%{transform:scaleX(.2)}100%{transform:scaleX(1)}}
+ .room.work .pp{animation:bb .6s ease-in-out infinite alternate}@keyframes bb{to{transform:translateY(-1.5px)}}
+}
+.ln,.pp{transform-box:fill-box;transform-origin:left center}
 </style>
 </head>
 <body>
@@ -137,6 +165,7 @@ textarea:focus,button:focus-visible{outline:3px solid var(--c,#1d2bd8);outline-o
   </details>
   <div class="main">
     <div>
+      <div class="board" id="board" aria-live="off"></div>
       <div class="plan" id="plan" role="list"></div>
       <div class="log"><h3>오늘 한 일</h3><ol id="log"><li>아직 없어요.</li></ol></div>
     </div>
@@ -183,14 +212,29 @@ const T=[
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const desk=(k,c)=>{let g="";for(let i=0;i<k;i++){const x=8+i*(240/k);g+=`<rect x="${x}" y="8" width="${240/k-14}" height="22" rx="3" fill="${c}" opacity=".22"/><rect x="${x+6}" y="12" width="14" height="10" rx="1.5" fill="${c}" opacity=".7"/><circle cx="${x+(240/k-14)/2}" cy="44" r="9" fill="${c}"/><circle cx="${x+(240/k-14)/2}" cy="44" r="9" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>`}return `<svg viewBox="0 0 256 60" aria-hidden="true">${g}</svg>`};
+const desk=(k,c)=>{let g="";const w=240/k;for(let i=0;i<k;i++){const x=8+i*w,cx=x+(w-14)/2,mw=Math.min(30,w-26);g+=`<rect x="${x}" y="10" width="${w-14}" height="20" rx="3" fill="${c}" opacity=".18"/><rect class="scr" x="${cx-mw/2}" y="2" width="${mw}" height="16" rx="2"/><rect class="ln" x="${cx-mw/2+4}" y="6" width="${mw-10}" height="2" fill="#fff"/><rect class="ln" x="${cx-mw/2+4}" y="11" width="${mw-14}" height="2" fill="#fff"/><g class="pp"><circle cx="${cx}" cy="40" r="7" fill="${c}"/><rect x="${cx-10}" y="46" width="20" height="9" rx="4.5" fill="${c}" opacity=".75"/></g><text class="zz" x="${cx+9}" y="36" font-size="9" fill="currentColor">☕</text>`}return `<svg viewBox="0 0 256 60" aria-hidden="true">${g}</svg>`};
 let busy={},cur=null,sample=null,ctrl=null;
 const log=[];
+const SCH=[{t:"07:40",d:[1,2,3,4,5,6],id:"ops",n:"재고 점검"},{t:"08:33",d:[1],id:"mkt",n:"주간 마케팅 보고"},{t:"08:47",d:[0,1,2,3,4,5,6],id:"mkt",n:"댓글 답글"},{t:"09:17",d:[2],id:"sales",n:"주간 거래처 점검"},{t:"13:20",d:[0,1,2,3,4,5,6],id:"social",n:"SNS 글 초안"},{t:"13:53",d:[0,1,2,3,4,5,6],id:"mkt",n:"초안 3팀 검토"},{t:"17:43",d:[0,1,2,3,4,5,6],id:"content",n:"예고 릴스"},{t:"17:47",d:[0,1,2,3,4,5,6],id:"mkt",n:"댓글 답글"},{t:"21:12",d:[0],id:"mkt",n:"주간 도달 리포트"}];
+let auto={};
+const B=id=>busy[id]||auto[id];
+const nextOf=id=>{const n=new Date(),m=n.getHours()*60+n.getMinutes();for(let k=0;k<8;k++){const day=(n.getDay()+k)%7;const l=SCH.filter(x=>(!id||x.id===id)&&x.d.includes(day)&&(k>0||+x.t.slice(0,2)*60+ +x.t.slice(3)>m)).sort((a,b)=>a.t<b.t?-1:1);if(l.length)return {...l[0],k}}return null};
+const when=x=>x?(x.k===0?"오늘 ":x.k===1?"내일 ":["일","월","화","수","목","금","토"][(new Date().getDay()+x.k)%7]+"요일 ")+x.t:"";
+const isOpen=()=>{const d=new Date(),h=d.getHours()+d.getMinutes()/60;return d.getDay()!==0&&h>=8&&h<18.5};
+const el=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 function plan(){
-  const top=T.slice(0,5),bot=T.slice(5);
-  const room=(t,pos)=>`<button class="room ${pos}${cur&&cur.id===t.id?" on":""}" style="--c:${t.c}" data-id="${t.id}" role="listitem" aria-label="${t.n} 열기"><span class="door"></span><span class="st${busy[t.id]?" busy":""}">${busy[t.id]?"일하는 중":"대기"}</span><b><i></i>${t.n}</b><small>${t.d}</small>${desk(t.m.length,t.c)}</button>`;
-  $("#plan").innerHTML=top.map(t=>room(t,"top")).join("")+`<div class="hall">복도 · 입구</div>`+bot.map(t=>room(t,"bot")).join("");
+  const top=T.slice(0,5),bot=T.slice(5),op=isOpen();
+  const room=(t,pos)=>{const b=B(t.id),nx=nextOf(t.id);return `<button class="room ${pos}${b?" work":""}${cur&&cur.id===t.id?" on":""}" style="--c:${t.c}" data-id="${t.id}" role="listitem" aria-label="${t.n} 열기, ${b?"일하는 중":"대기"}"><span class="door"></span><span class="st${b?" busy":""}" data-st="${t.id}">${b?"일하는 중 "+el(Date.now()-b.at):op?"대기 중":"퇴근"}</span><b><i></i>${t.n}</b>${b?`<span class="task">✍️ ${esc(b.q.slice(0,30))}</span>`:`<small>${t.d}</small>`}<span class="who">👤 ${t.m.length}명 ${b?(b.auto?"· 예약 작업 중":"· 타닥타닥…"):op?"· 자리에 있음":"· 퇴근함"}</span>${nx&&!b?`<span class="who">⏰ ${when(nx)} ${nx.n}</span>`:""}${desk(t.m.length,t.c)}</button>`};
+  $("#plan").classList.toggle("night",!op);
+  $("#plan").innerHTML=top.map(t=>room(t,"top")).join("")+`<div class="hall"><span>🪴</span><span>☕ 탕비실</span><span>🚪 입구 · 안내데스크</span><span>💧 정수기</span><span>🪴</span></div>`+bot.map(t=>room(t,"bot")).join("");
+  board();
 }
+function board(){
+  const op=isOpen(),w=T.filter(t=>B(t.id)),d=new Date(),nx=nextOf(),day=d.getDay(),today=SCH.filter(x=>x.d.includes(day));
+  $("#board").innerHTML=`<span class="clk">${d.toLocaleTimeString("ko-KR",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})}</span><span class="open${op?"":" off"}">${op?"근무 중":"근무 끝"}</span><span class="cnt">일하는 중 <b>${w.length}</b>팀 · 대기 ${T.length-w.length}팀</span><span class="tick">${w.length?w.map(t=>t.n+": "+esc(B(t.id).q.slice(0,24))).join("  ·  "):nx?"다음 예약: "+when(nx)+" "+T.find(t=>t.id===nx.id).n+" "+nx.n:""}</span><details class="sch"><summary>오늘 예약 ${today.length}개</summary><ol>${today.map(x=>{const t=T.find(v=>v.id===x.id);const past=+x.t.slice(0,2)*60+ +x.t.slice(3)<=d.getHours()*60+d.getMinutes();return `<li class="${past?"past":""}"><b>${x.t}</b> ${t.n} · ${x.n}${B(x.id)&&B(x.id).auto&&B(x.id).q.includes(x.n)?" <em>● 일하는 중</em>":past?" ✓":""}</li>`}).join("")}</ol></details>`;
+}
+setInterval(()=>{board();for(const id of T.map(t=>t.id)){const b=B(id),e=document.querySelector(`[data-st="${id}"]`);if(b&&e)e.textContent="일하는 중 "+el(Date.now()-b.at)}},1000);
+setInterval(()=>{const n=$("#plan").classList.contains("night");if(n===isOpen())plan()},60000);
 function panel(t){
   const p=$("#panel");p.style.setProperty("--c",t.c);
   p.innerHTML=`<h2><i></i>${t.n}</h2><div class="note" style="margin:0">${t.d}</div>
@@ -213,7 +257,7 @@ async function run(){
   const t=cur,q=$("#q").value.trim(),out=$("#out"),go=$("#go"),stop=$("#stop");
   if(!q){$("#q").focus();return}
   if(!sample){out.textContent="이 화면에서는 AI 실행이 연결되지 않았어요. claude.ai에서 이 페이지를 열면 실행돼요.";return}
-  busy[t.id]=1;plan();go.disabled=true;stop.hidden=false;out.textContent="생각하는 중…";addLog(t,q);
+  busy[t.id]={at:Date.now(),q};plan();go.disabled=true;stop.hidden=false;out.textContent="생각하는 중…";addLog(t,q);
   ctrl=new AbortController();
   try{
     const r=await sample(`너는 'AI 오피스' ${t.r}\n규칙: 한국어로, 어려운 말은 쉬운 단어로 바꾸고, 핵심만 짧게 목록으로 답한다. 현실적으로 바로 할 수 있는 방법을 준다. 모르면 모른다고 말한다. 마크다운 기호(#, **)는 쓰지 말고 번호와 줄바꿈만 쓴다.\n\n사장님 요청:\n${q}`,{signal:ctrl.signal,onText:({text})=>{if(cur===t)out.textContent=text}});
@@ -543,6 +587,8 @@ function drRender(){
   ${x.save?`<div class="s">저장 순서: ${esc(x.save)}</div>`:""}
   <div class="row"><button class="ghost" id="drreset">처음부터 다시</button></div>`;
 }
+function stStart(){db.collection("status").onSnapshot(sn=>{const a={};sn.docs.forEach(x=>{const v=x.data(),at=Date.parse(v.at);if(v.team&&at&&Date.now()-at<45*60000)a[v.team]={at,q:v.task||"예약 작업",auto:1}});auto=a;plan()},()=>{})}
+setInterval(()=>{let ch=0;for(const k in auto)if(Date.now()-auto[k].at>45*60000){delete auto[k];ch=1}if(ch)plan()},60000);
 function drStart(){db.collection("toon").onSnapshot(sn=>{toon=sn.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));drRender()},()=>drRender())}
 $("#panel").addEventListener("change",e=>{if(e.target.id==="drsel"){drSel=e.target.value;drRender()}});
 $("#panel").addEventListener("click",e=>{
@@ -575,7 +621,7 @@ $("#panel").addEventListener("input",e=>{if(e.target.id==="q")try{localStorage.s
 $("#panel").addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"&&(e.ctrlKey||e.metaKey))run()});
 plan();
 const h=location.hash.slice(1),ht=T.find(t=>t.id===h);if(ht){cur=ht;plan();panel(ht)}
-if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{});claude.use("db").then(d=>{if(d){db=d;ibRender();ibStart();drStart()}}).catch(()=>{})}
+if(window.claude&&claude.use){claude.use("sample").then(s=>{sample=s}).catch(()=>{});claude.use("mcp").then(m=>{mcp=m;igRender();thRender();mkRender()}).catch(()=>{});claude.use("db").then(d=>{if(d){db=d;ibRender();ibStart();drStart();stStart()}}).catch(()=>{})}
 }
 </script>
 </body>
