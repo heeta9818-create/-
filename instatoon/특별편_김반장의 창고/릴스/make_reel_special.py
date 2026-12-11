@@ -1,0 +1,42 @@
+import subprocess,os
+from PIL import Image,ImageDraw,ImageFont
+F="/tmp/claude-0/s/428332411301/scratchpad/font/인스타툰/NanumBrush.ttf"
+A="/root/.claude/uploads/4f3e2084-9c5d-5dc2-ade3-b5c4190e4782/3b1d2be2-20261211_090949.mp4"
+B="/mnt/user-data/uploads/37657cf6-5ca0-4d6a-b0be-8126d15cfe76/20261211_091018.mp4"
+W,H=1080,1920;OR=(232,112,40);BG=(246,239,228);DK=(60,45,35)
+fb=ImageFont.truetype(F,128);fs=ImageFont.truetype(F,70)
+def ctext(d,y,t,f,fill,stroke=None,sw=0):
+    w=d.textlength(t,font=f);d.text(((W-w)/2,y),t,font=f,fill=fill,stroke_width=sw,stroke_fill=stroke)
+def sub(name,l1,l2):
+    im=Image.new("RGBA",(W,H),(0,0,0,0));d=ImageDraw.Draw(im)
+    d.rectangle((0,90,W,200),fill=OR+(235,));ctext(d,100,"김반장의 창고 · 도배24 세종점",fs,(255,255,255))
+    ctext(d,1230,l1,fb,(255,255,255),(30,20,10),10)
+    if l2: ctext(d,1390,l2,fb,(255,228,120),(30,20,10),10)
+    im.save(name)
+def card(name,l1,l2,l3=None):
+    im=Image.new("RGB",(W,H),BG);d=ImageDraw.Draw(im)
+    ctext(d,700,l1,fb,DK);ctext(d,860,l2,fb,DK)
+    if l3:
+        d.rectangle((0,1150,W,1330),fill=OR);ctext(d,1180,l3,fb,(255,255,255))
+    im.save(name)
+segs=[(A,0.0,1.9,"벽지 넉넉히 샀다가","남으면?"),
+      (B,61.0,2.5,"김반장님 창고로","다시 보내세요"),
+      (B,13.5,3.5,"안 뜯은 새 벽지는","무료 반품"),
+      (B,0.0,3.0,"기간 제한 없고","영수증 없어도 돼요"),
+      (B,41.0,3.0,"벽지·초배지·풀·실리콘","다 여기 있어요")]
+cards=[("c1.png",2.2,"풀칠했거나 뜯은 벽지는","반품이 안 돼요",None),
+       ("c2.png",2.8,"멋지고 좋은","김반장님 창고","도배24 세종점")]
+parts=[]
+for i,(src,ss,du,l1,l2) in enumerate(segs):
+    s=f"s{i}.png";sub(s,l1,l2);o=f"p{i}.mp4"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-ss",str(ss),"-t",str(du),"-i",src,"-i",s,"-filter_complex",
+      f"[0:v]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=30,setsar=1[v];[v][1:v]overlay=0:0,format=yuv420p[vo];[0:a]volume=0.35,aresample=44100,aformat=channel_layouts=stereo[ao]",
+      "-map","[vo]","-map","[ao]","-c:v","libx264","-preset","medium","-crf","20","-c:a","aac","-shortest",o],check=True);parts.append(o)
+for j,(n,du,a,b,c) in enumerate(cards):
+    card(n,a,b,c);o=f"q{j}.mp4"
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-loop","1","-t",str(du),"-i",n,"-f","lavfi","-t",str(du),"-i","anullsrc=r=44100:cl=stereo",
+      "-vf","fps=30,format=yuv420p,setsar=1","-c:v","libx264","-preset","medium","-crf","20","-c:a","aac","-shortest",o],check=True);parts.append(o)
+inp=[];fc=""
+for k,p in enumerate(parts): inp+=["-i",p];fc+=f"[{k}:v][{k}:a]"
+fc+=f"concat=n={len(parts)}:v=1:a=1[v][a]"
+subprocess.run(["ffmpeg","-y","-loglevel","error",*inp,"-filter_complex",fc,"-map","[v]","-map","[a]","-c:v","libx264","-preset","medium","-crf","21","-c:a","aac","-movflags","+faststart","reel.mp4"],check=True)
