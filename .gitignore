@@ -5,3 +5,5 @@ out
 .vercel
 .DS_Store
 *.log
+/trader/
+__pycache__/
