@@ -22,7 +22,7 @@ UA = {"User-Agent": "Mozilla/5.0"}
 
 
 def daily(symbol):
-    """(마지막 거래일, 종가, 전일 종가)"""
+    """(마지막 거래일, 종가, 전일 종가). 바로 전 거래일 종가가 비어 있으면 전일은 None"""
     err = None
     for host in ("query1", "query2"):
         url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{symbol}?range=10d&interval=1d"
@@ -30,9 +30,10 @@ def daily(symbol):
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=20) as r:
                 res = json.load(r)["chart"]["result"][0]
             closes = res["indicators"]["quote"][0]["close"]
-            rows = [(t, c) for t, c in zip(res["timestamp"], closes) if c is not None]
-            day = datetime.datetime.fromtimestamp(rows[-1][0], NY).date()
-            return day, rows[-1][1], rows[-2][1]
+            last = max(i for i, c in enumerate(closes) if c is not None)
+            day = datetime.datetime.fromtimestamp(res["timestamp"][last], NY).date()
+            # 빈 날을 건너뛰면 이틀 전과 비교하게 되므로 바로 앞 칸만 본다
+            return day, closes[last], closes[last - 1] if last else None
         except Exception as e:  # 다음 주소로 한 번 더
             err = e
     raise RuntimeError(f"야후 접속 실패: {err}")
@@ -77,7 +78,8 @@ def one(item, fx, today):
         day, close, prev = daily(symbol)
     except Exception as e:
         return f"{symbol} | 확인못함 ({str(e)[:120]})"
-    line = f"{symbol} | {day} 종가 {close:.2f}달러 | 전일 {(close / prev - 1) * 100:+.2f}%"
+    change = f"{(close / prev - 1) * 100:+.2f}%" if prev else "확인못함"
+    line = f"{symbol} | {day} 종가 {close:.2f}달러 | 전일 {change}"
     if avg:
         line += f" | 내 수익 {(close * fx / float(avg) - 1) * 100:+.0f}%" if fx else " | 내 수익 확인못함"
     if day != today:
