@@ -1,5 +1,7 @@
+import { APP_NAME } from "../lib/helper/brand";
+
 export const metadata = {
-  title: "우리 집 고치면 얼마쯤? 도배24 세종점",
+  title: APP_NAME,
   description: "평수랑 고칠 곳을 말하면 아파트 수리비가 대략 얼마인지 알려드려요.",
   // 정식으로 열기 전까지 검색에 나오지 않게 한다.
   robots: { index: false, follow: false },

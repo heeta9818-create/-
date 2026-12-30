@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Plan from "./Plan";
 import s from "./helper.module.css";
+import { APP_NAME, shop } from "../lib/helper/brand";
 import { BASIS, GROUPS, SIZES, label, sizeName } from "../lib/helper/catalog";
 import { areaSize, calc, choose, cleanPick, overlap, range, summary, toggle } from "../lib/helper/calc";
 import { applyParsed, cleanUnknown, hasNegation, readWords, stripPersonal, tidy } from "../lib/helper/text";
 
-const KAKAO = "https://pf.kakao.com/_kbxfxmX/chat";
-const TEL = "010-9702-9818";
 const START = { size: null, pick: {}, unknown: [], home: null, say: "", asked: "" };
 const SAVE = "helper-choice";
 
@@ -137,7 +136,7 @@ export default function Helper() {
     <div className={s.wrap}>
       <main className={s.page}>
         <header className={s.top}>
-          <p className={s.shop}>도배24 세종점</p>
+          <p className={s.shop}>{APP_NAME}</p>
           <h1>우리 집 고치면 얼마쯤 들까요?</h1>
         </header>
 
@@ -271,21 +270,21 @@ export default function Helper() {
           </div>
         )}
 
-        <footer className={s.foot}>
-          <p>도배24 세종점, 세종 당암길 46-100</p>
-          <p>월~토 8:00~18:30, 일요일은 쉬어요.</p>
-          <p><a className={s.tel} href={`tel:${TEL}`}>{TEL}</a></p>
-        </footer>
+        {shop && <footer className={s.foot}>
+          <p>상담은 {shop.name}에서 받아요. {shop.address}</p>
+          <p>{shop.hours}</p>
+          <p><a className={s.tel} href={`tel:${shop.tel}`}>{shop.tel}</a></p>
+        </footer>}
       </main>
 
       {any && (
         <div className={s.dock}>
           <div className={s.dockIn}>
             <p>{partial && <small>일부만 더한 금액</small>}<b>{short}</b></p>
-            <div className={s.call}>
-              <a href={KAKAO} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카카오톡으로 상담하기</a>
-              <a href={`tel:${TEL}`} aria-label={`전화하기 ${TEL}`}>전화</a>
-            </div>
+            {shop && <div className={s.call}>
+              <a href={shop.kakao} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카카오톡으로 상담하기</a>
+              <a href={`tel:${shop.tel}`} aria-label={`전화하기 ${shop.tel}`}>전화</a>
+            </div>}
           </div>
           {copied && <p className={s.copied} role="status">{copied}</p>}
         </div>
