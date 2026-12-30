@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --test tests/helper/*.test.js"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "html2canvas": "^1.4.1",
     "next": "^15.5.25",
     "react": "^19.2.8",

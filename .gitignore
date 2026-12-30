@@ -7,3 +7,4 @@ out
 *.log
 /trader/
 __pycache__/
+.helper-data.json

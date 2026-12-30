@@ -1,0 +1,44 @@
+// AI를 쓰는 두 주소(parse, home)가 함께 쓰는 순서: 확인 → 개인정보 지우기 → 횟수 → AI
+import { randomUUID } from "node:crypto";
+import { NextResponse } from "next/server";
+import { aiReady } from "./ai.js";
+import { sameSite } from "./auth.js";
+import { ipOf, take } from "./limit.js";
+import { storeReady } from "./store.js";
+import { stripPersonal } from "./text.js";
+
+export const json = (body, status = 200) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+export async function readBody(req, max) {
+  const text = await req.text();
+  if (text.length > max) return null;
+  try { const b = JSON.parse(text); return b && typeof b === "object" ? b : null; } catch { return null; }
+}
+
+export async function aiRoute(req, kind, maxText, run) {
+  if (!sameSite(req)) return json({ error: "blocked" }, 403);
+  if (!aiReady() || !storeReady()) return json({ error: "off" }, 503);
+  const body = await readBody(req, 4000);
+  const text = stripPersonal(typeof body?.text === "string" ? body.text.slice(0, maxText) : "");
+  if (!text) return json({ error: "empty" }, 400);
+
+  const known = req.cookies.get("helper_visitor")?.value;
+  const visitor = /^[0-9a-f-]{36}$/.test(known || "") ? known : randomUUID();
+  const reply = (b, status) => {
+    const res = json(b, status);
+    if (visitor !== known) res.cookies.set("helper_visitor", visitor, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 86400 * 30, path: "/" });
+    return res;
+  };
+
+  let turn;
+  try { turn = await take({ kind, visitor, ip: ipOf(req) }); } catch { console.error("[helper] 횟수 저장소 오류"); return reply({ error: "off" }, 503); }
+  if (!turn.ok) return reply({ error: "limit", why: turn.why }, 429);
+  try {
+    return reply({ text, result: await run(text, body) });
+  } catch (e) {
+    // 손님이 쓴 글은 기록에 남기지 않는다.
+    console.error(`[helper] ${kind} 실패`, e?.name, e?.status || "");
+    await turn.giveBack().catch(() => {});
+    return reply({ error: "failed" }, 502);
+  }
+}
