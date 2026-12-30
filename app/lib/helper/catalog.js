@@ -24,7 +24,8 @@ export const GROUPS = [
   { key: "wood", name: "목공", options: { mold: "몰딩만", ceil: "천장까지" } },
 ];
 
-export const SIZES = { 24: "24평", 30: "30평대" };
+export const SIZES = { 24: "20~25평", 28: "26~30평", 30: "31~35평", 38: "36~40평", 41: "41평 이상" };
+export const sizeKeys = Object.keys(SIZES).map(Number);
 export const sizeName = (n) => SIZES[n] || "다른 크기";
 export const groupOf = (id) => GROUPS.find((g) => Object.hasOwn(g.options, id));
 export const label = (id, qty) => {

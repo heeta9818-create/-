@@ -9,7 +9,7 @@ const BATHS = [{ x: 110, y: 10, w: 55, h: 58 }, { x: 305, y: 105, w: 45, h: 55 }
 const DOORS = ["M96 105v-20a20 20 0 0 0-20 20", "M270 88h20a20 20 0 0 0-20-20", "M250 150h20a20 20 0 0 0-20-20", "M90 150h-20a20 20 0 0 1 20-20"];
 const WINDOWS = ["M30 10h55", "M285 10h48", "M112 240h116", "M270 240h62", "M25 240h48"];
 
-export default function Plan({ pick, onTap }) {
+export default function Plan({ pick, onTap, baths, onBath }) {
   const floor = pick.maru ? "url(#maru)" : pick.jang ? "url(#jang)" : "#fff";
   const tile = pick.full ? "url(#tileFull)" : pick.over ? "url(#tile)" : "#fff";
   const paper = pick.silk || pick.hapji;
@@ -54,9 +54,9 @@ export default function Plan({ pick, onTap }) {
         <text x="135" y="91">현관</text>
       </g>
       {BATHS.map((b, i) => (
-        <g key={i} {...area("bath")}>
-          <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={tile} />
-          <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 5}>욕실</text>
+        <g key={i} data-bath={i} onClick={() => onBath(i)} style={{cursor:"pointer"}}>
+          <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={baths.includes(i) ? tile : "#fff"} />
+          <text x={b.x + b.w / 2} y={b.y + b.h / 2 + 5}>욕실{i+1}</text>
         </g>
       ))}
       {paper && (

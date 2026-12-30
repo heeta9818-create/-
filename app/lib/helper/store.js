@@ -29,6 +29,7 @@ function local(cmd, key, a) {
   const d = load();
   if (d[key]?.until && d[key].until < Date.now()) delete d[key];
   if (cmd === "GET") return d[key]?.v ?? null;
+  if (cmd === "DEL") { delete d[key]; keep(d); return; }
   if (cmd === "SET") d[key] = { v: a };
   if (cmd === "ADD") d[key] = { ...d[key], v: (Number(d[key]?.v) || 0) + a };
   if (cmd === "EXPIRE") d[key] = { ...d[key], until: Date.now() + a * 1000 };
@@ -50,4 +51,11 @@ export async function add(key, by, ttl) {
   // 새로 생긴 열쇠가 아니어도 다시 걸어 둔다. 한 번 실패해도 영영 막히지 않게.
   await redis("EXPIRE", key, ttl);
   return Number(n);
+}
+
+export const del = async key => remote() ? redis("DEL",key) : local("DEL",key);
+export async function cache(key, value, ttl) {
+  if (remote()) return redis("SET",key,value,"EX",ttl);
+  local("SET",key,value);
+  local("EXPIRE",key,ttl);
 }

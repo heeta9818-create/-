@@ -1,4 +1,4 @@
-import { GROUPS, ITEMS, groupOf, label, sizeName } from "./catalog.js";
+import { GROUPS, ITEMS, sizeKeys, groupOf, label, sizeName } from "./catalog.js";
 
 // 만 원 단위 [최소, 최대]. 잘못 넣은 값이 손님 화면에 나가지 않게 막는다.
 export const validRange = (r) =>
@@ -14,13 +14,13 @@ export function checkTable(raw) {
   for (const [id, row] of Object.entries(raw.items)) {
     if (!Object.hasOwn(ITEMS, id) || !row || typeof row !== "object") { errors.push(`모르는 항목: ${id.slice(0, 20)}`); continue; }
     const out = {};
-    for (const s of [24, 30]) {
+    for (const s of sizeKeys) {
       if (row[s] == null) continue;
       if (validRange(row[s])) out[s] = [...row[s]];
       else errors.push(`${ITEMS[id]} ${sizeName(s)}`);
     }
     if (row.low === true) out.low = true;
-    if (out[24] || out[30]) items[id] = out;
+    if (sizeKeys.some(k => out[k])) items[id] = out;
   }
   const updated = /^\d{4}-\d{2}-\d{2}$/.test(raw.updated) ? raw.updated : "";
   return errors.length ? { errors } : { table: { updated, items }, errors };
@@ -30,15 +30,15 @@ export function checkTable(raw) {
 export function price(items, id, size) {
   const row = items[id];
   if (!row) return null;
-  if (size === 24 || size === 30) return row[size] || null;
+  if (sizeKeys.includes(size)) return row[size] || null;
   const a = row[24], b = row[30];
-  return groupOf(id).unit && a && b && a[0] === b[0] && a[1] === b[1] ? a : null;
+  return groupOf(id).unit && a && b && sizeKeys.every(k => !row[k] || (row[k][0] === a[0] && row[k][1] === a[1])) ? a : null;
 }
 
 // size가 null이면 아직 고르지 않은 상태라 금액을 내지 않는다.
-export function calc(items, size, pick) {
+export function calc(items, size, pick, unknown = []) {
   let lo = 0, hi = 0;
-  const rows = [], missing = [];
+  const rows = [], missing = [...new Set(unknown)];
   for (const g of GROUPS) for (const id of Object.keys(g.options)) {
     const qty = pick[id];
     if (!qty) continue;
@@ -78,21 +78,23 @@ export function cleanPick(raw) {
 // 집 전체 철거비에 욕실·샷시 철거가 들었는지 확인되지 않아서 겹칠 수 있다고 알린다.
 export function overlap(pick) {
   const w = [pick.full && "욕실", pick.window && "샷시"].filter(Boolean);
-  return pick.demo && w.length ? `${w.join("·")} 철거비가 집 전체 철거와 겹쳤을 수 있어요. 물어보실 때 확인해 주세요.` : "";
+  return pick.demo && w.length ? `${w.join("·")} 철거비가 집 전체 철거비와 중복될 수 있어요. 상담 후 금액이 낮아질 수 있습니다.` : "";
 }
 
-export const toSize = (n) => (n >= 22 && n <= 26 ? 24 : n >= 30 && n <= 39 ? 30 : 0);
+export const toSize = (n) => (n < 20 ? 0 : n <= 25 ? 24 : n <= 30 ? 28 : n <= 35 ? 30 : n <= 40 ? 38 : 41);
 export const areaSize = (a) => (a >= 55 && a < 65 ? 24 : a >= 80 && a < 90 ? 30 : 0);
 
 export const man = (n) => Math.round(n).toLocaleString("ko-KR");
 export const range = (a, b) => `${man(a)}만 ~ ${man(b)}만 원`;
 
-export function summary(items, size, pick) {
-  const c = calc(items, size, pick);
+export function summary(items, size, pick, unknown = [], conditions = []) {
+  const c = calc(items, size, pick, unknown);
   const lines = [`우리 집 수리 문의 (${size === null ? "크기 아직 모름" : sizeName(size)})`];
   for (const r of c.rows) lines.push(`- ${r.name}${r.hi ? `: ${range(r.lo, r.hi)}` : ""}`);
   if (c.hi) lines.push(`${c.missing.length ? "일부만 더한 금액" : "합계"}: ${range(c.lo, c.hi)}`);
-  if (c.hi && c.missing.length) lines.push(`합계에 없는 공사: ${c.missing.join(", ")}`);
-  if (c.hi) lines.push("참고용으로 계산한 금액이고 견적은 아닙니다.");
+  if (c.missing.length) lines.push(`합계에 없는 공사: ${c.missing.join(", ")}`);
+  if (conditions.length) lines.push("현장 조건(금액 조정 전): " + conditions.join(", "));
+  if (overlap(pick)) lines.push(overlap(pick));
+  if (c.hi) lines.push("현장 확인 후 금액이 달라질 수 있습니다.");
   return lines.join("\n");
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import s from "./admin.module.css";
-import { ITEMS } from "../../lib/helper/catalog";
+import { ITEMS, sizeKeys, sizeName } from "../../lib/helper/catalog";
 import { checkTable } from "../../lib/helper/calc";
 
 const API = "/api/helper/admin";
@@ -12,9 +12,9 @@ const call = async (method, body) => {
 };
 const toForm = (items) => Object.fromEntries(Object.keys(ITEMS).map((id) => {
   const r = items[id] || {};
-  return [id, { v: [r[24]?.[0], r[24]?.[1], r[30]?.[0], r[30]?.[1]].map((n) => (n == null ? "" : String(n))), low: Boolean(r.low) }];
+  return [id, { v: sizeKeys.flatMap(k => r[k] || [null, null]).map((n) => (n == null ? "" : String(n))), low: Boolean(r.low) }];
 }));
-const NAMES = ["24평 최소", "24평 최대", "30평대 최소", "30평대 최대"];
+const NAMES = sizeKeys.flatMap(k => [sizeName(k)+" 최소",sizeName(k)+" 최대"]);
 
 export default function Admin() {
   const [form, setForm] = useState(null);
@@ -32,7 +32,7 @@ export default function Admin() {
     e.preventDefault();
     const r = await call("POST", { password: pw }).catch(() => ({}));
     if (r.prices) { setMsg(""); return open(r.prices); }
-    setMsg(r.error === "password" ? "비밀번호가 달라요." : r.error === "limit" ? "오늘 너무 많이 틀렸어요. 내일 다시 해주세요." : "지금은 로그인이 안 돼요.");
+    setMsg(r.error === "password" ? "비밀번호가 달라요." : r.error === "limit" ? "로그인 시도가 많습니다. 15분 뒤에 다시 시도해 주세요." : "지금은 로그인이 안 돼요.");
   }
 
   function build() {
@@ -40,13 +40,14 @@ export default function Admin() {
     for (const [id, { v, low }] of Object.entries(form)) {
       const n = v.map((x) => (x.replace(/[,\s]/g, "") === "" ? null : Number(x.replace(/[,\s]/g, ""))));
       const row = {};
-      [[24, 0], [30, 2]].forEach(([size, i]) => {
+      sizeKeys.forEach((size, index) => {
+        const i = index * 2;
         if (n[i] === null && n[i + 1] === null) return;
         row[size] = [n[i], n[i + 1]];
       });
       const { errors } = checkTable({ items: { [id]: row } });
       bad.push(...errors);
-      if (row[24] || row[30]) items[id] = { ...row, ...(low ? { low } : {}) };
+      if (sizeKeys.some(k => row[k])) items[id] = { ...row, ...(low ? { low } : {}) };
     }
     return { items, bad };
   }
@@ -56,7 +57,7 @@ export default function Admin() {
     const { items, bad } = build();
     if (bad.length) return setMsg(`다시 봐주세요: ${bad.join(", ")}. 최소와 최대를 둘 다 넣고, 최소가 더 작아야 해요.`);
     const r = await call("PUT", { items }).catch(() => ({}));
-    if (r.prices) { setUpdated(r.prices.updated); return setMsg("저장했어요. 손님 화면에 바로 나와요."); }
+    if (r.prices) { setUpdated(r.prices.updated); return setMsg("저장했습니다. 손님 화면을 새로고침하면 반영됩니다."); }
     if (r.error === "login") { setState("login"); return setMsg("로그인이 풀렸어요. 다시 로그인하면 저장된 가격부터 보여요."); }
     setMsg("저장이 안 됐어요. 잠시 뒤에 다시 눌러주세요.");
   }
@@ -78,7 +79,7 @@ export default function Admin() {
   return (
     <main className={s.page}>
       <h1>가격표 고치기</h1>
-      {state === "off" && <p>아직 비밀번호나 저장소가 연결되지 않았어요. 설정 방법은 docs/helper-setup.md에 있어요.</p>}
+      {state === "off" && <p>가격표를 열 수 없습니다. 저장소와 관리자 설정을 확인해 주세요.</p>}
       {state === "login" && (
         <form onSubmit={login} className={s.login}>
           <label htmlFor="pw">비밀번호</label>
@@ -88,7 +89,7 @@ export default function Admin() {
       )}
       {state === "edit" && (
         <form onSubmit={save}>
-          <p>단위는 만 원이에요. 비워두면 손님 화면에 가격이 안 나와요.{updated ? ` 마지막으로 고친 날: ${updated}` : ""}</p>
+          <p>기존 24평 가격은 20~25평, 30평대 가격은 31~35평에 표시됩니다. 변경된 구간을 확인해 주세요. 단위는 만 원이에요. 비워두면 손님 화면에 가격이 안 나와요.{updated ? ` 마지막으로 고친 날: ${updated}` : ""}</p>
           <label className={s.file}>가격 파일 불러오기 <input type="file" accept=".json,application/json" onChange={readFile} /></label>
           {Object.entries(form).map(([id, r]) => (
             <fieldset key={id}>

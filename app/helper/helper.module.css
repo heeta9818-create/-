@@ -3,7 +3,7 @@
   color-scheme: light; min-height: 100dvh; background: var(--bg); color: var(--ink);
   font-family: "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 17px; line-height: 1.55; word-break: keep-all; overflow-wrap: anywhere;
 }
-.page { max-width: 560px; margin: 0 auto; padding: 22px 18px 150px; }
+.page { max-width: 560px; margin: 0 auto; padding: 22px 18px 260px; }
 .wrap h1, .wrap h2 { font-family: "Black Han Sans", "Noto Sans KR", sans-serif; font-weight: 400; margin: 0; text-wrap: balance; }
 .wrap h1 { font-size: 34px; line-height: 1.18; }
 .wrap h2 { font-size: 23px; line-height: 1.25; margin-bottom: 12px; }
@@ -64,3 +64,6 @@
 .copied { max-width: 524px; margin: 8px auto 0 !important; font-size: 14.5px; }
 @media (max-width: 350px) { .dockIn b { font-size: 15px; } .dock a { padding: 11px 10px; } }
 :global(body):has(.wrap) { margin: 0; }
+
+.tip {max-width:524px;margin:0 auto 6px !important;font-size:13px}
+.tip strong {color:#ffcf93}

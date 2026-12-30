@@ -5,5 +5,6 @@ import { storeReady } from "../../../lib/helper/store.js";
 
 export const dynamic = "force-dynamic";
 export async function GET() {
-  return json({ prices: await loadPrices(), ai: aiReady() && storeReady() });
+  try { return json({ prices: await loadPrices(), ai: aiReady() && storeReady() }); }
+  catch { return json({error:"prices"},503); }
 }

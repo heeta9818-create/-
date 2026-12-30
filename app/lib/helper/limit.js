@@ -28,7 +28,11 @@ export async function take({ kind, visitor, ip, now, s = store }) {
   return { ok: true, giveBack: () => s.add(person, -1, TTL) };
 }
 
-export async function takeLogin(ip, s = store) {
-  const day = koreaDay();
-  return await s.add(`helper:login:${day}:${mask(ip, day)}`, 1, TTL) <= 10;
+export async function checkLogin(ip, ok, s = store) {
+  const key = "helper:login:" + mask(ip, "login");
+  if (await s.add(key+":all",1,60)>60) return "limit";
+  if (Number(await s.get(key)) >= 10) return "limit";
+  if (ok) { await s.del(key); return "ok"; }
+  await s.add(key,1,900);
+  return "password";
 }
