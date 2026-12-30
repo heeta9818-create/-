@@ -91,8 +91,12 @@ export function summary(items, size, pick) {
   const c = calc(items, size, pick);
   const lines = [`우리 집 수리 문의 (${size === null ? "크기 아직 모름" : sizeName(size)})`];
   for (const r of c.rows) lines.push(`- ${r.name}${r.hi ? `: ${range(r.lo, r.hi)}` : ""}`);
+  if (c.wait && c.rows.length) for (const n of [24, 30]) {
+    const x = calc(items, n, pick);
+    if (x.hi) lines.push(`${n === 24 ? "24평이면" : "30평대면"} ${range(x.lo, x.hi)}${x.missing.length ? ` (빠진 공사: ${x.missing.join(", ")})` : ""}`);
+  }
   if (c.hi) lines.push(`${c.missing.length ? "일부만 더한 금액" : "합계"}: ${range(c.lo, c.hi)}`);
   if (c.hi && c.missing.length) lines.push(`합계에 없는 공사: ${c.missing.join(", ")}`);
-  if (c.hi) lines.push("참고용으로 계산한 금액이고 견적은 아닙니다.");
+  if (c.hi || c.wait) lines.push("참고용으로 계산한 금액이고 견적은 아닙니다.");
   return lines.join("\n");
 }

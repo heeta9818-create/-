@@ -19,22 +19,28 @@ export const stripPersonal = (t) => stripUnit(String(t)
   .replace(/\s+/g, " ").trim();
 
 // AI 없이 낱말만 보고 짐작한다. 결과는 손님이 맞다고 눌러야 적용된다.
+// "싹 다 고치면"처럼 말할 때 넣는 기본 공사. 화면에 그대로 보여주고 손님이 뺄 수 있다.
+export const WHOLE = [["silk", 1], ["jang", 1], ["over", 1], ["sink", 1], ["film", 5], ["light", 1]];
+const isWhole = (t) => /올\s*수리|올\s*리모델링|싹|전부|(집|전체)\s*(전체|다|를)?\s*(수리|리모델링|인테리어)|다\s*고치/.test(t);
+
 export function readWords(t) {
   const table = [
     [/합지/, "hapji"], [/도배|벽지|실크/, "silk"], [/마루/, "maru"], [/장판|바닥/, "jang"],
     [/욕실|화장실/, /철거|뜯/.test(t) ? "full" : "over"], [/싱크|주방|부엌/, "sink"],
-    [/샷시|샤시|창호|창문/, "window"], [/중문/, "mid"], [/필름/, "film"], [/문틀/, "set"],
+    [/샷시|샤시|창호|창문/, "window"], [/중문/, "mid"], [/집\s*전체\s*철거/, "demo"], [/필름/, "film"], [/문틀/, "set"],
     [/방문|문짝/, "leaf"], [/전기|콘센트/, "elec"], [/조명|전등/, "light"], [/몰딩/, "mold"], [/목공|천장/, "ceil"],
   ];
   const items = [];
   for (const [re, id] of table) {
     if (re.test(t) && !items.some((x) => groupOf(x.id) === groupOf(id))) items.push({ id, qty: groupOf(id).first || 1 });
   }
+  const whole = !items.length && isWhole(t);
+  if (whole) items.push(...WHOLE.map(([id, qty]) => ({ id, qty })));
   const b = t.match(/(?:욕실|화장실)[^\d한두세]{0,4}(\d|한|두|세)\s*(?:개|곳|군데)/);
   const bath = items.find((x) => groupOf(x.id).key === "bath");
   if (b && bath) bath.qty = { 한: 1, 두: 2, 세: 3 }[b[1]] || Number(b[1]);
   const m = t.match(/(\d{2})\s*평/);
-  return { items, pyeong: m ? Number(m[1]) : 0, unknown: [], reply: "" };
+  return { items, pyeong: m ? Number(m[1]) : 0, unknown: [], apt: "", reply: whole ? "보통 많이 하시는 공사로 넣어봤어요. 안 하실 건 빼주세요." : "" };
 }
 
 // 이런 말은 낱말만 봐서는 거꾸로 알아듣는다.
@@ -50,7 +56,8 @@ export function cleanParsed(r) {
   const unknown = (Array.isArray(r.unknown) ? r.unknown : [])
     .filter((x) => typeof x === "string" && x.trim() && !/\d/.test(x)).slice(0, 4).map((x) => x.trim().slice(0, 20));
   const reply = typeof r.reply === "string" && !/[\d일이삼사오육칠팔구십백천]\s*(만|천|억|원)/.test(r.reply) ? r.reply.trim().slice(0, 160) : "";
-  return { items, pyeong, unknown, reply };
+  const apt = typeof r.apt === "string" ? stripPersonal(r.apt).slice(0, 40) : "";
+  return { items, pyeong, unknown, apt, reply };
 }
 
 // keep: 지금 고른 것에 더하기, 아니면 새로 만들기
@@ -65,8 +72,7 @@ export function applyParsed(state, r, keep) {
   }
   if (r.unknown.length) say.push(`${r.unknown.join(", ")}: 이 목록에는 없는 공사예요. 카톡으로 물어봐 주세요.`);
   if (r.reply) say.push(r.reply);
-  if (size === null) say.push("집 크기도 골라주세요.");
-  return { pick, size, home: r.pyeong ? null : state.home, say: say.join(" ") || "말씀하신 대로 골라뒀어요. 맞는지 봐주세요." };
+  return { pick, size, home: r.pyeong ? null : state.home, say: say.join(" ") };
 }
 
 const normUrl = (u) => { try { const x = new URL(u); return x.protocol === "https:" ? x.origin + x.pathname.replace(/\/$/, "") + x.search : ""; } catch { return ""; } };

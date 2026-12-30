@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import * as store from "./store.js";
 
-export const PER_PERSON = 3;
+// 말로 묻기는 싸고 여러 번 고쳐 말하게 되고, 아파트 찾기는 웹 검색이라 비싸다.
+export const PER_PERSON = { parse: 10, home: 3 };
 export const PER_IP = 30;
 const TTL = 60 * 60 * 48;
 
@@ -21,7 +22,7 @@ export function ipOf(req) {
 export async function take({ kind, visitor, ip, now, s = store }) {
   const day = koreaDay(now);
   const person = `helper:p:${day}:${kind}:${mask(visitor, day)}`;
-  if (await s.add(person, 1, TTL) > PER_PERSON) return { ok: false, why: "person" };
+  if (await s.add(person, 1, TTL) > PER_PERSON[kind]) return { ok: false, why: "person" };
   if (await s.add(`helper:i:${day}:${mask(ip, day)}`, 1, TTL) > PER_IP) return { ok: false, why: "ip" };
   if (await s.add(`helper:t:${day}`, 1, TTL) > dailyTotal()) return { ok: false, why: "total" };
   // AI가 고장 난 경우 손님 횟수만 돌려준다. 전체 횟수는 비용 때문에 그대로 둔다.

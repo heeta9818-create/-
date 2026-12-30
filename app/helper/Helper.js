@@ -9,7 +9,7 @@ import { applyParsed, hasNegation, readWords, stripPersonal } from "../lib/helpe
 
 const KAKAO = "https://pf.kakao.com/_kbxfxmX/chat";
 const TEL = "010-9702-9818";
-const START = { size: null, pick: {}, home: null, say: "" };
+const START = { size: null, pick: {}, home: null, say: "", asked: "" };
 const SAVE = "helper-choice";
 
 async function post(url, body) {
@@ -17,19 +17,20 @@ async function post(url, body) {
   const data = await res.json().catch(() => ({}));
   return res.ok ? data : { error: data.error || "failed", why: data.why };
 }
-const limitText = (why) => (why === "person" ? "오늘 쓸 수 있는 3번을 다 쓰셨어요." : "오늘은 찾는 분이 많아서 여기까지만 돼요.");
+const EXAMPLES = ["24평 도배랑 장판 얼마예요?", "화장실 두 개랑 싱크대 바꾸고 싶어요", "30평대 싹 고치면 얼마쯤 들어요?"];
 
 export default function Helper() {
   const [info, setInfo] = useState(null);
   const [st, setSt] = useState(START);
   const [past, setPast] = useState([]);
-  const [addr, setAddr] = useState("");
-  const [homeMsg, setHomeMsg] = useState("");
   const [wish, setWish] = useState("");
-  const [guess, setGuess] = useState(null);
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [finding, setFinding] = useState("");
+  const [canHear, setCanHear] = useState(false);
+  const [hearing, setHearing] = useState(false);
+  const [edit, setEdit] = useState(false);
   const [copied, setCopied] = useState("");
-  const now = useRef(st);
+  const now = useRef(st), ear = useRef(null), answer = useRef(null);
   now.current = st;
 
   const load = () => {
@@ -38,20 +39,23 @@ export default function Helper() {
   };
   useEffect(() => {
     load();
+    setCanHear(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
     // 카톡에 다녀와도 고른 게 남아 있게 한다.
     try {
       const d = JSON.parse(sessionStorage.getItem(SAVE));
       if (d) setSt({ ...START, size: [0, 24, 30].includes(d.size) ? d.size : null, pick: cleanPick(d.pick) });
     } catch {}
+    return () => ear.current?.abort();
   }, []);
 
   const set = (next) => {
     const full = { ...now.current, say: "", ...next };
     setPast((p) => [...p.slice(-29), now.current]);
-    setSt(full); setGuess(null); setCopied("");
+    now.current = full;
+    setSt(full); setCopied("");
     try { sessionStorage.setItem(SAVE, JSON.stringify({ size: full.size, pick: full.pick })); } catch {}
   };
-  const undo = () => { if (past.length) { setSt(past[past.length - 1]); setPast(past.slice(0, -1)); setGuess(null); } };
+  const undo = () => { if (past.length) { setSt(past[past.length - 1]); setPast(past.slice(0, -1)); } };
   const tell = (say) => setSt((x) => ({ ...x, say }));
 
   const items = info?.prices?.items || {};
@@ -65,45 +69,50 @@ export default function Helper() {
     set({ pick: toggle(st.pick, on || Object.keys(g.options)[0]) });
   };
 
-  async function findHome(e) {
-    e.preventDefault();
-    const text = stripPersonal(addr);
-    setAddr(text);
-    if (!text) return setHomeMsg("아파트 이름을 적어주세요.");
-    const before = now.current;
-    setBusy("home"); setHomeMsg("찾고 있어요. 1분 가까이 걸릴 때도 있어요.");
+  // 아파트 이름을 말했는데 평수를 모르면 뒤에서 찾아본다. 금액은 그동안 두 크기로 보여준다.
+  async function findHome(text) {
+    setFinding(`${text} 크기를 찾아보고 있어요. 조금 걸려요.`);
     const r = await post("/api/helper/home", { text }).catch(() => ({ error: "failed" }));
-    setBusy("");
-    if (r.error) return setHomeMsg(`${r.error === "limit" ? limitText(r.why) : "지금은 못 찾겠어요."} 위에서 크기를 직접 골라주세요.`);
-    if (!r.result) return setHomeMsg("어느 아파트인지 못 찾았어요. 동네 이름을 같이 적어보시거나, 위에서 크기를 골라주세요.");
-    setHomeMsg("");
-    if (now.current !== before) return set({ home: { ...r.result, area: 0 } });
-    set({ home: { ...r.result, area: 0 }, size: null });
+    if (now.current.size !== null) return setFinding("");
+    if (r.error || !r.result) return setFinding("아파트 크기는 못 찾았어요. 댁이 몇 평인지 눌러주세요.");
+    setFinding("");
+    const h = r.result, one = h.areas.length === 1 ? h.areas[0] : 0;
+    set({ say: now.current.say, home: { ...h, area: one }, ...(one ? { size: areaSize(one) } : {}) });
   }
 
-  async function readWish(e) {
-    e.preventDefault();
-    const text = stripPersonal(wish), cut = text !== wish.replace(/\s+/g, " ").trim();
-    setWish(text); setGuess(null);
-    if (!text) return tell("고치고 싶은 곳을 적어주세요.");
+  async function ask(raw) {
+    const text = stripPersonal(raw), cut = text !== raw.replace(/\s+/g, " ").trim();
+    if (!text) return tell("고치고 싶은 곳을 말해주세요.");
+    if (busy) return;
+    setWish(text); setBusy(true); setFinding(""); tell("");
     const before = now.current;
-    let r = { error: "off" };
-    if (info?.ai) {
-      setBusy("wish"); tell("읽고 있어요.");
-      r = await post("/api/helper/parse", { text, pick: before.pick, size: before.size }).catch(() => ({ error: "failed" }));
-      setBusy("");
-      if (now.current.pick !== before.pick || now.current.size !== before.size) return tell("그사이에 다른 걸 고르셔서 그대로 뒀어요. 한 번 더 눌러주세요.");
+    let r = {};
+    if (info?.ai) r = await post("/api/helper/parse", { text, pick: before.pick, size: before.size }).catch(() => ({}));
+    setBusy(false);
+    if (now.current.pick !== before.pick || now.current.size !== before.size) return tell("그사이에 다른 걸 고르셔서 그대로 뒀어요. 한 번 더 말해주세요.");
+    const got = r.result || readWords(text);
+    const adding = /추가|더해|바꿔\s*줘|바꾸면/.test(text);
+    if (!r.result && (hasNegation(text) || (!got.items.length && !got.pyeong))) {
+      setEdit(true);
+      return tell("잘 못 알아들었어요. 도배, 욕실처럼 고칠 곳을 말해주시거나 아래에서 눌러주세요.");
     }
-    if (r.result) {
-      const next = applyParsed(before, r.result, false);
-      return set({ ...next, say: (cut ? "전화번호나 동·호수는 지우고 읽었어요. " : "") + next.say });
-    }
-    const why = r.error === "limit" ? `${limitText(r.why)} ` : "";
-    const w = readWords(text);
-    if (hasNegation(text) || (!w.items.length && !w.pyeong)) return tell(`${why}이 말은 제가 잘못 알아들을 것 같아요. 버튼으로 골라주세요.`);
-    const next = applyParsed(before, w, /추가|더해|바꿔|바꾸면/.test(text));
-    tell(`${why}이렇게 골라드리면 될까요?`);
-    setGuess({ next, text: [w.pyeong ? `${w.pyeong}평` : "", ...Object.entries(next.pick).map(([id, q]) => label(id, q))].filter(Boolean).join(", ") });
+    // 평수만 말하면 아까 고른 공사는 그대로 둔다.
+    const next = applyParsed(before, got, !got.items.length || (!r.result && adding));
+    if (!Object.keys(next.pick).length) next.say ||= "어디를 고치고 싶으신지도 말해주세요.";
+    set({ ...next, asked: text, say: (cut ? "전화번호나 동·호수는 지우고 들었어요. " : "") + next.say });
+    setWish("");
+    setTimeout(() => answer.current?.focus(), 0);
+    if (got.apt && !got.pyeong) { if (next.size !== null) set({ ...now.current, size: null }); findHome(got.apt); }
+  }
+
+  function listen() {
+    if (hearing) return ear.current?.stop();
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, e = new SR();
+    ear.current = e; e.lang = "ko-KR"; e.interimResults = false;
+    e.onresult = (ev) => { const t = ev.results[0][0].transcript; setWish(t); ask(t); };
+    e.onerror = (ev) => { if (ev.error !== "aborted") tell(ev.error === "not-allowed" ? "마이크가 막혀 있어요. 글로 적어주세요." : "잘 안 들렸어요. 한 번 더 눌러주시거나 글로 적어주세요."); };
+    e.onend = () => setHearing(false);
+    try { e.start(); setHearing(true); tell(""); } catch { setHearing(false); }
   }
 
   const onKakao = () => {
@@ -114,78 +123,112 @@ export default function Helper() {
     else setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요.");
   };
 
-  const total = !c.rows.length ? "고칠 곳을 눌러주세요" : c.wait ? "집 크기를 골라주세요" : c.hi ? range(c.lo, c.hi) : "아직 계산할 수 없어요";
+  const any = c.rows.length > 0;
   const partial = c.hi > 0 && c.missing.length > 0;
+  const short = !any ? "" : c.wait ? "댁이 몇 평인지 눌러주세요" : c.hi ? range(c.lo, c.hi) : "아직 계산할 수 없어요";
 
   return (
     <div className={s.wrap}>
       <main className={s.page}>
         <header className={s.top}>
           <p className={s.shop}>도배24 세종점</p>
-          <h1>우리 집 고치면 얼마쯤 들까요?</h1>
-          <p>집 크기 고르고, 고칠 곳만 눌러보세요.</p>
+          <h1>집 어디 고치세요? 한마디만 해주세요</h1>
         </header>
 
-        <div className={s.plan}><Plan pick={st.pick} onTap={tap} /></div>
+        <form className={s.ask} onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
+          <label htmlFor="wish">평수랑 고칠 곳을 말하면 얼마쯤 드는지 알려드려요</label>
+          <textarea
+            id="wish" rows={2} maxLength={500} value={wish} placeholder={any ? "예: 욕실은 빼줘" : "예: 24평 도배랑 화장실 고치면 얼마예요?"}
+            onChange={(e) => setWish(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(wish); } }}
+          />
+          <div className={s.askBtns}>
+            {canHear && <button type="button" className={s.mic} aria-pressed={hearing} disabled={busy} onClick={listen}>{hearing ? "듣고 있어요" : "말로 하기"}</button>}
+            <button type="submit" className={s.go} disabled={busy || !info}>{busy ? "계산하고 있어요" : "얼마예요?"}</button>
+          </div>
+        </form>
 
-        <section aria-labelledby="h-size">
-          <h2 id="h-size">몇 평이세요?</h2>
+        {!any && !st.say && (
+          <ul className={s.ex} aria-label="이렇게 물어보세요">
+            {EXAMPLES.map((x) => <li key={x}><button type="button" disabled={busy || !info} onClick={() => ask(x)}>{x}</button></li>)}
+          </ul>
+        )}
+
+        <section ref={answer} tabIndex={-1} aria-label="계산 결과" aria-live="polite" className={s.sum}>
+          {info?.failed && <p className={s.warn}>가격을 못 불러왔어요. <button type="button" className={s.link} onClick={load}>다시 불러오기</button></p>}
+          {info && !info.failed && !hasPrices && <p className={s.warn}>가격표를 아직 채우는 중이에요. 고칠 곳을 골라서 카톡으로 보내주세요.</p>}
+          {any && st.asked && <p className={s.asked}>{st.asked}</p>}
+          {any && hasPrices && (c.wait ? (
+            <>
+              <h2>집 크기에 따라 이 정도예요</h2>
+              <div className={s.two}>
+                {[24, 30].map((n) => {
+                  const x = calc(items, n, st.pick);
+                  return (
+                    <button type="button" key={n} onClick={() => set({ size: n, home: null, say: st.say })}>
+                      <span>{n === 24 ? "24평이면" : "30평대면"}</span><b>{x.hi ? range(x.lo, x.hi) : "아직 가격이 없어요"}</b>
+                      {x.hi > 0 && x.missing.length > 0 && <small>빠진 공사: {x.missing.join(", ")}</small>}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className={s.small}>댁에 맞는 쪽을 눌러주세요. 전용 59㎡가 24평, 84㎡가 30평대예요.</p>
+            </>
+          ) : (
+            <>
+              <h2>{st.size ? `${sizeName(st.size)}, ` : ""}{partial ? "여기까지만 더하면" : "대략 이 정도 들어요"}</h2>
+              <p className={s.total}>{short}</p>
+            </>
+          ))}
+          {st.say && <p className={s.say}>{st.say}</p>}
+          {finding && <p className={s.say}>{finding}</p>}
+          {st.home && (
+            <div className={s.home}>
+              <p>{st.home.name}{st.home.year ? `, ${st.home.year}년 준공` : ""}. 댁은 어느 크기세요?</p>
+              <div className={s.seg}>
+                {st.home.areas.map((a) => (
+                  <button type="button" key={a} aria-pressed={st.home.area === a} onClick={() => set({ size: areaSize(a), home: { ...st.home, area: a } })}>전용 {a}㎡</button>
+                ))}
+              </div>
+              <p className={s.small}>
+                AI가 인터넷에서 찾은 거라 틀릴 수도 있어요. 찾은 곳:{" "}
+                {st.home.sources.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer nofollow">{i ? " " : ""}{new URL(u).hostname}</a>)}
+              </p>
+            </div>
+          )}
+          {any && !c.wait && st.size === 0 && c.hi > 0 && <p className={s.warn}>이 크기는 아직 가격을 못 채워서 개수로 세는 공사만 더했어요.</p>}
+          {hasPrices && c.missing.length > 0 && <p className={s.warn}>가격을 아직 못 채워서 빠진 공사가 있어요: {c.missing.join(", ")}. 실제로는 더 들어요.</p>}
+          {overlap(st.pick) && <p className={s.warn}>{overlap(st.pick)}</p>}
+          {any && (
+            <>
+              <ul className={s.rows}>
+                {c.rows.map((r) => (
+                  <li key={r.id}>
+                    <span>{r.name}</span>
+                    <span>{r.hi ? range(r.lo, r.hi) : ""}<button type="button" className={s.drop} aria-label={`${r.name} 빼기`} onClick={() => set({ pick: choose(st.pick, r.id, 0) })}>빼기</button></span>
+                    {r.hi && <i className={s.bar} aria-hidden="true"><i style={{ left: `${(r.lo / max) * 100}%`, width: `${Math.max(1.5, ((r.hi - r.lo) / max) * 100)}%` }} /></i>}
+                    {r.low && <small>집마다 가격 차이가 큰 공사예요</small>}
+                  </li>
+                ))}
+              </ul>
+              <p className={s.small}>
+                참고용이고 견적은 아니에요. 자재랑 집 상태에 따라 달라져서, 정확한 금액은 집을 봐야 나와요.
+                {info?.prices?.updated && hasPrices ? ` 가격은 ${info.prices.updated.replaceAll("-", ".")}에 고쳤어요.` : ""}
+              </p>
+            </>
+          )}
+        </section>
+
+        <details className={s.more} open={edit} onToggle={(e) => setEdit(e.currentTarget.open)}>
+          <summary>{any ? "직접 눌러서 고치기" : "말 대신 눌러서 고르기"}</summary>
+          <div className={s.plan}><Plan pick={st.pick} onTap={tap} /></div>
+          <h2 className={s.sub}>집 크기</h2>
           <div className={s.seg}>
             {[...Object.keys(SIZES).map(Number), 0].map((n) => (
               <button type="button" key={n} aria-pressed={st.size === n} onClick={() => set({ size: n, home: null })}>{sizeName(n)}</button>
             ))}
           </div>
-          <p className={s.small}>전용면적으로는 59㎡가 24평, 84㎡가 30평대예요.</p>
-          {info?.ai && (
-            <form onSubmit={findHome} className={s.form}>
-              <label htmlFor="addr">평수를 모르시면 아파트 이름으로 찾아드려요</label>
-              <div className={s.line}>
-                <input id="addr" value={addr} maxLength={80} onChange={(e) => setAddr(e.target.value)} placeholder="예: 도담동 도램마을 14단지" autoComplete="off" />
-                <button type="submit" disabled={Boolean(busy)}>찾기</button>
-              </div>
-              <p className={s.small}>동·호수는 안 적으셔도 돼요. 하루 3번까지 돼요.</p>
-            </form>
-          )}
-          <div aria-live="polite">
-            {homeMsg && <p className={s.say}>{homeMsg}</p>}
-            {st.home && (
-              <div className={s.home}>
-                <p>{st.home.name}{st.home.year ? `, ${st.home.year}년 준공` : ""}. 댁은 어느 크기세요?</p>
-                <div className={s.seg}>
-                  {st.home.areas.map((a) => (
-                    <button type="button" key={a} aria-pressed={st.home.area === a} onClick={() => set({ size: areaSize(a), home: { ...st.home, area: a } })}>전용 {a}㎡</button>
-                  ))}
-                </div>
-                <p className={s.small}>
-                  AI가 인터넷에서 찾은 거라 틀릴 수도 있어요. 찾은 곳:{" "}
-                  {st.home.sources.map((u, i) => <a key={u} href={u} target="_blank" rel="noopener noreferrer nofollow">{i ? " " : ""}{new URL(u).hostname}</a>)}
-                </p>
-              </div>
-            )}
-          </div>
-        </section>
-
-        <section aria-labelledby="h-work">
-          <h2 id="h-work">어디 고치세요?</h2>
-          <form onSubmit={readWish} className={s.form}>
-            <label htmlFor="wish">말로 적으셔도 돼요</label>
-            <div className={s.line}>
-              <input id="wish" value={wish} maxLength={500} onChange={(e) => setWish(e.target.value)} placeholder="화장실 두 개랑 싱크대 바꾸고 싶어요" autoComplete="off" />
-              <button type="submit" disabled={Boolean(busy)}>골라줘요</button>
-            </div>
-          </form>
-          <div aria-live="polite">
-            {st.say && <p className={s.say}>{st.say}</p>}
-            {guess && (
-              <div className={s.home}>
-                <p>{guess.text}</p>
-                <div className={s.seg}>
-                  <button type="button" onClick={() => set(guess.next)}>네, 맞아요</button>
-                  <button type="button" onClick={() => { setGuess(null); tell(""); }}>제가 고를게요</button>
-                </div>
-              </div>
-            )}
-          </div>
+          <h2 className={s.sub}>고칠 곳</h2>
           <div className={s.works}>
             {GROUPS.map((g) => {
               const cur = Object.keys(g.options).find((id) => st.pick[id]);
@@ -208,34 +251,13 @@ export default function Helper() {
               );
             })}
           </div>
+        </details>
+        {(any || past.length > 0) && (
           <div className={s.tools}>
             <button type="button" onClick={undo} disabled={!past.length}>되돌리기</button>
-            <button type="button" onClick={() => set({ pick: {} })} disabled={!c.rows.length}>다 지우기</button>
+            <button type="button" onClick={() => { set({ ...START }); setFinding(""); }} disabled={!any && st.size === null}>처음부터</button>
           </div>
-        </section>
-
-        <section aria-labelledby="h-sum" className={s.sum}>
-          <h2 id="h-sum">{partial ? "여기까지만 더한 금액" : "대략 이 정도 들어요"}</h2>
-          {info?.failed && <p className={s.warn}>가격을 못 불러왔어요. <button type="button" className={s.link} onClick={load}>다시 불러오기</button></p>}
-          {info && !info.failed && !hasPrices && <p className={s.warn}>가격표를 아직 채우는 중이에요. 고칠 곳을 골라서 카톡으로 보내주세요.</p>}
-          <p className={s.total}>{total}</p>
-          {!c.wait && st.size === 0 && c.hi > 0 && <p className={s.warn}>이 크기는 아직 가격을 못 채워서 개수로 세는 공사만 더했어요.</p>}
-          {hasPrices && c.missing.length > 0 && <p className={s.warn}>가격을 아직 못 채워서 빠진 공사가 있어요: {c.missing.join(", ")}. 실제로는 더 들어요.</p>}
-          {overlap(st.pick) && <p className={s.warn}>{overlap(st.pick)}</p>}
-          <ul>
-            {c.rows.map((r) => (
-              <li key={r.id}>
-                <span>{r.name}</span><span>{r.hi ? range(r.lo, r.hi) : ""}</span>
-                {r.hi && <i className={s.bar} aria-hidden="true"><i style={{ left: `${(r.lo / max) * 100}%`, width: `${Math.max(1.5, ((r.hi - r.lo) / max) * 100)}%` }} /></i>}
-                {r.low && <small>집마다 가격 차이가 큰 공사예요</small>}
-              </li>
-            ))}
-          </ul>
-          <p className={s.small}>
-            참고용이고 견적은 아니에요. 자재랑 집 상태에 따라 달라져서, 정확한 금액은 집을 봐야 나와요.
-            {info?.prices?.updated && hasPrices ? ` 가격은 ${info.prices.updated.replaceAll("-", ".")}에 고쳤어요.` : ""}
-          </p>
-        </section>
+        )}
 
         <footer className={s.foot}>
           <p>도배24 세종점, 세종 당암길 46-100</p>
@@ -243,13 +265,15 @@ export default function Helper() {
         </footer>
       </main>
 
-      <div className={s.dock}>
-        <div className={s.dockIn}>
-          <p aria-live="polite">{partial && <small>일부만 더한 금액</small>}<b>{total}</b></p>
-          <a href={KAKAO} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카톡으로 물어보기</a>
+      {any && (
+        <div className={s.dock}>
+          <div className={s.dockIn}>
+            <p>{partial && <small>일부만 더한 금액</small>}<b>{short}</b></p>
+            <a href={KAKAO} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카톡으로 물어보기</a>
+          </div>
+          {copied && <p className={s.copied} role="status">{copied}</p>}
         </div>
-        {copied && <p className={s.copied} role="status">{copied}</p>}
-      </div>
+      )}
     </div>
   );
 }

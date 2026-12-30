@@ -43,10 +43,16 @@ test("낱말만 보고도 욕실 개수와 평수를 읽는다", () => {
   const r = readWords("화장실 두 개랑 싱크대, 30평");
   assert.deepEqual(r.items, [{ id: "over", qty: 2 }, { id: "sink", qty: 1 }]); assert.equal(r.pyeong, 30);
   assert.ok(hasNegation("도배는 빼고"));
+  assert.equal(readWords("24평 싹 고치면 얼마야").items.length, 6);
+  assert.deepEqual(readWords("도배 싹 다 하면").items, [{ id: "silk", qty: 1 }]);
+  assert.deepEqual(readWords("집 전체 철거").items, [{ id: "demo", qty: 1 }]);
+  assert.deepEqual(readWords("안녕하세요").items, []);
+  assert.match(summary(items, null, { silk: 1 }), /24평이면 10만 ~ 20만 원\n30평대면 30만 ~ 40만 원/);
+  assert.equal(cleanParsed({ items: [], apt: "도램마을 1403동 1502호" }).apt, "도램마을");
 });
 test("AI 답에서 모르는 항목과 금액을 버린다", () => {
   const r = cleanParsed({ items: [{ id: "silk", qty: 1 }, { id: "x", qty: 1 }, { id: "over", qty: 50 }], pyeong: 9999, unknown: ["베란다 확장", "300만"], reply: "300만 원쯤 들어요" });
-  assert.deepEqual(r, { items: [{ id: "silk", qty: 1 }, { id: "over", qty: 10 }], pyeong: 0, unknown: ["베란다 확장"], reply: "" });
+  assert.deepEqual(r, { items: [{ id: "silk", qty: 1 }, { id: "over", qty: 10 }], pyeong: 0, unknown: ["베란다 확장"], apt: "", reply: "" });
   assert.equal(cleanParsed({ items: [], reply: "삼백만 원이에요" }).reply, ""); assert.equal(cleanParsed({}), null);
   assert.equal(applyParsed({ pick: { sink: 1 }, size: null, home: null }, r, false).size, null);
   assert.deepEqual(applyParsed({ pick: { sink: 1 }, size: 24, home: null }, r, true).pick, { sink: 1, silk: 1, over: 10 });
@@ -58,11 +64,11 @@ test("검색 결과에 없던 출처는 인정하지 않는다", () => {
 });
 
 const memory = () => { const m = {}; return { m, add: async (k, n) => (m[k] = (m[k] || 0) + n) }; };
-test("한 사람은 하루 3번, 막힌 요청은 전체 횟수를 쓰지 않는다", async () => {
+test("한 사람은 아파트 찾기 하루 3번, 막힌 요청은 전체 횟수를 쓰지 않는다", async () => {
   const s = memory(), now = Date.UTC(2027, 0, 1), go = () => take({ kind: "home", visitor: "a", ip: "1", now, s });
-  for (let i = 0; i < PER_PERSON; i++) assert.ok((await go()).ok);
+  for (let i = 0; i < PER_PERSON.home; i++) assert.ok((await go()).ok);
   assert.equal((await go()).why, "person");
-  assert.equal(s.m["helper:t:2027-01-01"], PER_PERSON);
+  assert.equal(s.m["helper:t:2027-01-01"], PER_PERSON.home);
   assert.ok(!Object.keys(s.m).some((k) => k.endsWith(":1") || k.endsWith(":a")));
 });
 test("쿠키를 지워도 접속 주소로 막고, 전체 한도도 지킨다", async () => {
