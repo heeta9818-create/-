@@ -12,7 +12,7 @@ const call = async (method, body) => {
 };
 const toForm = (items) => Object.fromEntries(Object.keys(ITEMS).map((id) => {
   const r = items[id] || {};
-  return [id, { v: [r[24]?.[0], r[24]?.[1], r[30]?.[0], r[30]?.[1]].map((n) => (n == null ? "" : String(n))), low: Boolean(r.low) }];
+  return [id, { v: [r[24]?.[0], r[24]?.[1], r[30]?.[0], r[30]?.[1]].map((n) => (n == null ? "" : String(n))), low: Boolean(r.low), web: Boolean(r.web) }];
 }));
 const NAMES = ["24평 최소", "24평 최대", "30평대 최소", "30평대 최대"];
 
@@ -37,7 +37,7 @@ export default function Admin() {
 
   function build() {
     const items = {}, bad = [];
-    for (const [id, { v, low }] of Object.entries(form)) {
+    for (const [id, { v, low, web }] of Object.entries(form)) {
       const n = v.map((x) => (x.replace(/[,\s]/g, "") === "" ? null : Number(x.replace(/[,\s]/g, ""))));
       const row = {};
       [[24, 0], [30, 2]].forEach(([size, i]) => {
@@ -46,7 +46,7 @@ export default function Admin() {
       });
       const { errors } = checkTable({ items: { [id]: row } });
       bad.push(...errors);
-      if (row[24] || row[30]) items[id] = { ...row, ...(low ? { low } : {}) };
+      if (row[24] || row[30]) items[id] = { ...row, ...(low ? { low } : {}), ...(web ? { web } : {}) };
     }
     return { items, bad };
   }
@@ -99,6 +99,7 @@ export default function Admin() {
                 ))}
               </div>
               <label className={s.low}><input type="checkbox" checked={r.low} onChange={(e) => setForm((f) => ({ ...f, [id]: { ...f[id], low: e.target.checked } }))} /> 집마다 가격 차이가 크다고 알리기</label>
+              <label className={s.low}><input type="checkbox" checked={r.web} onChange={(e) => setForm((f) => ({ ...f, [id]: { ...f[id], web: e.target.checked } }))} /> 인터넷 시세라고 알리기 (우리 가게 가격이면 끄기)</label>
             </fieldset>
           ))}
           <div className={s.bar}>

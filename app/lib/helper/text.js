@@ -24,8 +24,9 @@ export const WHOLE = [["silk", 1], ["jang", 1], ["over", 1], ["sink", 1], ["film
 const isWhole = (t) => /올\s*수리|올\s*리모델링|싹|전부|(집|전체)\s*(전체|다|를)?\s*(수리|리모델링|인테리어)|다\s*고치/.test(t);
 
 export function readWords(t) {
+  const self = /셀프|벽지\s*만|벽지\s*값|직접\s*(도배|바르|할)/.test(t) ? "self" : "";
   const table = [
-    [/합지/, "hapji"], [/도배|벽지|실크/, "silk"], [/마루/, "maru"], [/장판|바닥/, "jang"],
+    [/합지/, `hapji${self}`], [/도배|벽지|실크/, `silk${self}`], [/마루/, "maru"], [/장판|바닥/, "jang"],
     [/욕실|화장실/, /철거|뜯/.test(t) ? "full" : "over"], [/싱크|주방|부엌/, "sink"],
     [/샷시|샤시|창호|창문/, "window"], [/중문/, "mid"], [/집\s*전체\s*철거/, "demo"], [/필름/, "film"], [/문틀/, "set"],
     [/방문|문짝/, "leaf"], [/전기|콘센트/, "elec"], [/조명|전등/, "light"], [/몰딩/, "mold"], [/목공|천장/, "ceil"],

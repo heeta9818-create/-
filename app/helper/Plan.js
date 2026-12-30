@@ -12,7 +12,7 @@ const WINDOWS = ["M30 10h55", "M285 10h48", "M112 240h116", "M270 240h62", "M25 
 export default function Plan({ pick, onTap }) {
   const floor = pick.maru ? "url(#maru)" : pick.jang ? "url(#jang)" : "#fff";
   const tile = pick.full ? "url(#tileFull)" : pick.over ? "url(#tile)" : "#fff";
-  const paper = pick.silk || pick.hapji;
+  const paper = pick.silk || pick.hapji || pick.silkself || pick.hapjiself;
   const door = pick.film || pick.leaf || pick.set;
   const area = (key) => ({ onClick: () => onTap(key), style: { cursor: "pointer" } });
   return (
@@ -60,7 +60,7 @@ export default function Plan({ pick, onTap }) {
         </g>
       ))}
       {paper && (
-        <g fill="none" stroke={pick.silk ? "#ff6a00" : "#f2b27c"} strokeWidth="4" pointerEvents="none">
+        <g fill="none" stroke={pick.silk || pick.silkself ? "#ff6a00" : "#f2b27c"} strokeWidth="4" pointerEvents="none">
           {ROOMS.map((r, i) => <rect key={i} x={r.x + 4} y={r.y + 4} width={r.w - 8} height={r.h - 8} />)}
           <path d="M94 109v127h152V109M169 60v41" />
         </g>

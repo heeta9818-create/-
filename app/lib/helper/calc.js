@@ -20,6 +20,7 @@ export function checkTable(raw) {
       else errors.push(`${ITEMS[id]} ${sizeName(s)}`);
     }
     if (row.low === true) out.low = true;
+    if (row.web === true) out.web = true;
     if (out[24] || out[30]) items[id] = out;
   }
   const updated = /^\d{4}-\d{2}-\d{2}$/.test(raw.updated) ? raw.updated : "";
@@ -47,6 +48,7 @@ export function calc(items, size, pick) {
     if (p) {
       row.lo = p[0] * qty; row.hi = p[1] * qty;
       if (items[id].low) row.low = true;
+      if (items[id].web) row.web = true;
       lo += row.lo; hi += row.hi;
     } else if (size !== null) missing.push(ITEMS[id]);
     rows.push(row);
@@ -85,7 +87,7 @@ export const toSize = (n) => (n >= 22 && n <= 26 ? 24 : n >= 30 && n <= 39 ? 30 
 export const areaSize = (a) => (a >= 55 && a < 65 ? 24 : a >= 80 && a < 90 ? 30 : 0);
 
 export const man = (n) => Math.round(n).toLocaleString("ko-KR");
-export const range = (a, b) => `${man(a)}만 ~ ${man(b)}만 원`;
+export const range = (a, b) => (man(a) === man(b) ? `약 ${man(a)}만 원` : `${man(a)}만 ~ ${man(b)}만 원`);
 
 export function summary(items, size, pick) {
   const c = calc(items, size, pick);

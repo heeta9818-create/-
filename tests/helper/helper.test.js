@@ -30,6 +30,11 @@ test("이상한 가격표는 거절한다", () => {
   assert.ok(!checkTable({ items: { nope: { 24: [1, 2] } } }).table); assert.ok(!checkTable(null).table);
   assert.deepEqual(checkTable({ updated: "x", items: { silk: { 24: [1, 2], 30: null } } }).table, { updated: "", items: { silk: { 24: [1, 2] } } });
 });
+test("인터넷 시세 표시와 한 가지 금액", () => {
+  const t = checkTable({ items: { hapji: { 24: [7, 7], web: true } } }).table;
+  assert.equal(calc(t.items, 24, { hapji: 1 }).rows[0].web, true);
+  assert.match(summary(t.items, 24, { hapji: 1 }), /약 7만 원/);
+});
 test("철거가 겹칠 때 알린다", () => { assert.match(overlap({ demo: 1, full: 1 }), /욕실/); assert.equal(overlap({ demo: 1, over: 1 }), ""); });
 
 test("개인정보를 지우고 필요한 말은 남긴다", () => {
@@ -45,6 +50,8 @@ test("낱말만 보고도 욕실 개수와 평수를 읽는다", () => {
   assert.ok(hasNegation("도배는 빼고"));
   assert.equal(readWords("24평 싹 고치면 얼마야").items.length, 6);
   assert.deepEqual(readWords("도배 싹 다 하면").items, [{ id: "silk", qty: 1 }]);
+  assert.deepEqual(readWords("셀프로 합지 바르게요").items, [{ id: "hapjiself", qty: 1 }]);
+  assert.deepEqual(readWords("벽지만 살게요").items, [{ id: "silkself", qty: 1 }]);
   assert.deepEqual(readWords("집 전체 철거").items, [{ id: "demo", qty: 1 }]);
   assert.deepEqual(readWords("안녕하세요").items, []);
   assert.match(summary(items, null, { silk: 1 }), /24평이면 10만 ~ 20만 원\n30평대면 30만 ~ 40만 원/);

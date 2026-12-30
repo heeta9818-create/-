@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Plan from "./Plan";
 import s from "./helper.module.css";
-import { GROUPS, SIZES, label, sizeName } from "../lib/helper/catalog";
+import { BASIS, GROUPS, SIZES, label, sizeName } from "../lib/helper/catalog";
 import { areaSize, calc, choose, cleanPick, overlap, range, summary, toggle } from "../lib/helper/calc";
 import { applyParsed, hasNegation, readWords, stripPersonal } from "../lib/helper/text";
 
@@ -207,7 +207,9 @@ export default function Helper() {
                     <span>{r.name}</span>
                     <span>{r.hi ? range(r.lo, r.hi) : ""}<button type="button" className={s.drop} aria-label={`${r.name} 빼기`} onClick={() => set({ pick: choose(st.pick, r.id, 0) })}>빼기</button></span>
                     {r.hi && <i className={s.bar} aria-hidden="true"><i style={{ left: `${(r.lo / max) * 100}%`, width: `${Math.max(1.5, ((r.hi - r.lo) / max) * 100)}%` }} /></i>}
-                    {r.low && <small>집마다 가격 차이가 큰 공사예요</small>}
+                    {BASIS[r.id] && r.hi > 0 && <small>{BASIS[r.id]}</small>}
+                    {r.web && <small>인터넷에 나온 시세예요{r.low ? ". 집마다 차이가 커요" : ""}</small>}
+                    {r.low && !r.web && <small>집마다 가격 차이가 큰 공사예요</small>}
                   </li>
                 ))}
               </ul>
