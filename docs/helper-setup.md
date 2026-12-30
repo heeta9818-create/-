@@ -27,11 +27,15 @@ Vercel 프로젝트의 환경변수에 넣습니다.
 | 이름 | 내용 | 없으면 |
 |---|---|---|
 | `ADMIN_PASSWORD` | 가격표 화면 비밀번호, 10자 이상 | 가격표 화면이 잠김 |
+| `HELPER_SESSION_SECRET` | 비밀번호와 다른 아무 글자 32자 이상. `openssl rand -hex 32`로 만들 수 있음 | 인터넷에 올렸을 때 가격표 화면이 잠김 |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | 가격표와 횟수를 저장하는 곳 | 가격 저장과 AI가 꺼짐 |
 | `ANTHROPIC_API_KEY` | AI 키 | 아파트를 못 찾고, 손님 말은 낱말만 보고 계산 |
 | `DAILY_TOTAL_LIMIT` | 하루 전체 AI 횟수, 기본 100 | 100 |
+| `HELPER_MONTHLY_CALLS` | 한 달 AI 횟수. 다 쓰면 낱말만 보고 계산 | 1000 |
 | `HELPER_AI_MODEL` | 다른 AI 모델을 쓸 때만 | 기본 모델 |
 | `PRICE_TABLE_JSON` | 저장소 대신 가격표를 넣을 때만 | 저장된 가격표 사용 |
+
+찾은 아파트는 7일 동안 다시 검색하지 않습니다. 이번 달 AI 사용 횟수는 가격표 화면에 나옵니다. 비밀번호를 10번 틀리면 15분 동안 막힙니다.
 
 AI 키를 만든 곳에서도 한 달 사용 한도를 꼭 걸어두세요.
 

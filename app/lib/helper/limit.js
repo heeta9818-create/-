@@ -29,7 +29,40 @@ export async function take({ kind, visitor, ip, now, s = store }) {
   return { ok: true, giveBack: () => s.add(person, -1, TTL) };
 }
 
-export async function takeLogin(ip, s = store) {
-  const day = koreaDay();
-  return await s.add(`helper:login:${day}:${mask(ip, day)}`, 1, TTL) <= 10;
+// 한 달 AI 횟수. 다 쓰면 낱말만 보고 계산하는 방식으로 넘어간다.
+const MONTH = 60 * 60 * 24 * 40;
+export const monthlyTotal = () => {
+  const v = (process.env.HELPER_MONTHLY_CALLS || "").trim(), n = Number(v);
+  return v && Number.isInteger(n) && n >= 0 ? n : 1000;
+};
+const monthKey = (now) => `helper:m:${koreaDay(now).slice(0, 7)}`;
+export async function takeMonth(kind, now, s = store) {
+  const key = monthKey(now);
+  if (await s.add(key, 1, MONTH) > monthlyTotal()) { await s.add(key, -1, MONTH); return false; }
+  await s.add(`${key}:${kind}`, 1, MONTH);
+  return true;
+}
+export async function monthUse(now, s = store) {
+  const key = monthKey(now);
+  const [all, parse, home] = await Promise.all([key, `${key}:parse`, `${key}:home`].map(async (k) => Number(await s.get(k)) || 0));
+  return { all, parse, home, max: monthlyTotal() };
+}
+
+// 찾은 아파트는 7일 동안 다시 검색하지 않는다. 저장이 안 되거나 깨졌으면 새로 찾는다.
+export async function cachedHome(text, run, s = store) {
+  const key = `helper:home:${createHash("sha256").update(text.replace(/\s+/g, "").toLowerCase()).digest("hex")}`;
+  try { const hit = JSON.parse(await s.get(key)); if (hit?.name) return hit; } catch {}
+  const found = await run();
+  if (found) await s.cache(key, JSON.stringify(found), 86400 * 7).catch(() => {});
+  return found;
+}
+
+// 틀린 것만 센다. 10번 틀리면 마지막으로 틀린 때부터 15분 동안 막는다.
+export async function checkLogin(ip, ok, s = store) {
+  const key = `helper:login:${mask(ip, "login")}`;
+  if (Number(await s.get(key)) >= 10) return "limit";
+  if (await s.add(key, 1, 900) > 10) return "limit";
+  if (!ok) return "password";
+  await s.del(key);
+  return "ok";
 }

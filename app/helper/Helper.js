@@ -5,11 +5,11 @@ import Plan from "./Plan";
 import s from "./helper.module.css";
 import { BASIS, GROUPS, SIZES, label, sizeName } from "../lib/helper/catalog";
 import { areaSize, calc, choose, cleanPick, overlap, range, summary, toggle } from "../lib/helper/calc";
-import { applyParsed, hasNegation, readWords, stripPersonal } from "../lib/helper/text";
+import { applyParsed, cleanUnknown, hasNegation, readWords, stripPersonal, tidy } from "../lib/helper/text";
 
 const KAKAO = "https://pf.kakao.com/_kbxfxmX/chat";
 const TEL = "010-9702-9818";
-const START = { size: null, pick: {}, home: null, say: "", asked: "" };
+const START = { size: null, pick: {}, unknown: [], home: null, say: "", asked: "" };
 const SAVE = "helper-choice";
 
 async function post(url, body) {
@@ -43,24 +43,30 @@ export default function Helper() {
     // 카톡에 다녀와도 고른 게 남아 있게 한다.
     try {
       const d = JSON.parse(sessionStorage.getItem(SAVE));
-      if (d) setSt({ ...START, size: [0, 24, 30].includes(d.size) ? d.size : null, pick: cleanPick(d.pick) });
+      if (d) setSt({ ...START, size: [0, 24, 30].includes(d.size) ? d.size : null, pick: cleanPick(d.pick), unknown: cleanUnknown(d.unknown) });
     } catch {}
     return () => ear.current?.abort();
   }, []);
 
+  const save = ({ size, pick, unknown }) => { try { sessionStorage.setItem(SAVE, JSON.stringify({ size, pick, unknown })); } catch {} };
   const set = (next) => {
     const full = { ...now.current, say: "", ...next };
-    setPast((p) => [...p.slice(-29), now.current]);
+    const prev = now.current;
+    setPast((p) => [...p.slice(-29), prev]);
     now.current = full;
     setSt(full); setCopied("");
-    try { sessionStorage.setItem(SAVE, JSON.stringify({ size: full.size, pick: full.pick })); } catch {}
+    save(full);
   };
-  const undo = () => { if (past.length) { setSt(past[past.length - 1]); setPast(past.slice(0, -1)); } };
+  const undo = () => {
+    if (!past.length) return;
+    const prev = past[past.length - 1];
+    now.current = prev; setSt(prev); setPast(past.slice(0, -1)); setCopied(""); save(prev);
+  };
   const tell = (say) => setSt((x) => ({ ...x, say }));
 
   const items = info?.prices?.items || {};
   const hasPrices = Object.keys(items).length > 0;
-  const c = calc(items, st.size, st.pick);
+  const c = calc(items, st.size, st.pick, st.unknown);
   const max = Math.max(1, ...c.rows.map((r) => r.hi || 0));
 
   const tap = (key) => {
@@ -81,24 +87,24 @@ export default function Helper() {
   }
 
   async function ask(raw) {
-    const text = stripPersonal(raw), cut = text !== raw.replace(/\s+/g, " ").trim();
+    const text = stripPersonal(raw), cut = text !== tidy(raw);
     if (!text) return tell("고치고 싶은 곳을 말해주세요.");
     if (busy) return;
     setWish(text); setBusy(true); setFinding(""); tell("");
     const before = now.current;
     let r = {};
-    if (info?.ai) r = await post("/api/helper/parse", { text, pick: before.pick, size: before.size }).catch(() => ({}));
+    if (info?.ai) r = await post("/api/helper/parse", { text, pick: before.pick, size: before.size, unknown: before.unknown }).catch(() => ({}));
     setBusy(false);
-    if (now.current.pick !== before.pick || now.current.size !== before.size) return tell("그사이에 다른 걸 고르셔서 그대로 뒀어요. 한 번 더 말해주세요.");
+    if (now.current.pick !== before.pick || now.current.size !== before.size || now.current.unknown !== before.unknown) return tell("그사이에 다른 걸 고르셔서 그대로 뒀어요. 한 번 더 말해주세요.");
     const got = r.result || readWords(text);
     const adding = /추가|더해|바꿔\s*줘|바꾸면/.test(text);
-    if (!r.result && (hasNegation(text) || (!got.items.length && !got.pyeong))) {
+    if (!r.result && (hasNegation(text) || (!got.items.length && !got.pyeong && !got.unknown.length))) {
       setEdit(true);
       return tell("잘 못 알아들었어요. 도배, 욕실처럼 고칠 곳을 말해주시거나 아래에서 눌러주세요.");
     }
     // 평수만 말하면 아까 고른 공사는 그대로 둔다.
-    const next = applyParsed(before, got, !got.items.length || (!r.result && adding));
-    if (!Object.keys(next.pick).length) next.say ||= "어디를 고치고 싶으신지도 말해주세요.";
+    const next = applyParsed(before, got, r.result ? !got.items.length && !got.unknown.length && !hasNegation(text) : !got.items.length || adding);
+    if (!Object.keys(next.pick).length && !next.unknown.length) next.say ||= "어디를 고치고 싶으신지도 말해주세요.";
     set({ ...next, asked: text, say: (cut ? "전화번호나 동·호수는 지우고 들었어요. " : "") + next.say });
     setWish("");
     setTimeout(() => answer.current?.focus(), 0);
@@ -116,16 +122,16 @@ export default function Helper() {
   }
 
   const onKakao = () => {
-    if (!c.rows.length) return;
+    if (!any) return;
     // 카톡 창이 열리는 걸 막지 않게 기다리지 않는다.
-    const p = navigator.clipboard?.writeText(summary(items, st.size, st.pick));
+    const p = navigator.clipboard?.writeText(summary(items, st.size, st.pick, st.unknown));
     if (p) p.then(() => setCopied("고른 내용을 복사해 뒀어요. 카톡 창에 붙여넣기 하시면 돼요."), () => setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요."));
     else setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요.");
   };
 
-  const any = c.rows.length > 0;
+  const priced = c.rows.length > 0, any = priced || st.unknown.length > 0;
   const partial = c.hi > 0 && c.missing.length > 0;
-  const short = !any ? "" : c.wait ? "댁이 몇 평인지 눌러주세요" : c.hi ? range(c.lo, c.hi) : "아직 계산할 수 없어요";
+  const short = !any ? "" : !priced ? "따로 여쭤봐 주세요" : c.wait ? "댁이 몇 평인지 눌러주세요" : c.hi ? range(c.lo, c.hi) : "아직 계산할 수 없어요";
 
   return (
     <div className={s.wrap}>
@@ -158,12 +164,12 @@ export default function Helper() {
           {info?.failed && <p className={s.warn}>가격을 못 불러왔어요. <button type="button" className={s.link} onClick={load}>다시 불러오기</button></p>}
           {info && !info.failed && !hasPrices && <p className={s.warn}>가격표를 아직 채우는 중이에요. 고칠 곳을 골라서 카톡으로 보내주세요.</p>}
           {any && st.asked && <p className={s.asked}>{st.asked}</p>}
-          {any && hasPrices && (c.wait ? (
+          {priced && hasPrices && (c.wait ? (
             <>
               <h2>집 크기에 따라 이 정도예요</h2>
               <div className={s.two}>
                 {[24, 30].map((n) => {
-                  const x = calc(items, n, st.pick);
+                  const x = calc(items, n, st.pick, st.unknown);
                   return (
                     <button type="button" key={n} onClick={() => set({ size: n, home: null, say: st.say })}>
                       <span>{n === 24 ? "24평이면" : "30평대면"}</span><b>{x.hi ? range(x.lo, x.hi) : "아직 가격이 없어요"}</b>
@@ -197,7 +203,7 @@ export default function Helper() {
             </div>
           )}
           {any && !c.wait && st.size === 0 && c.hi > 0 && <p className={s.warn}>이 크기는 아직 가격을 못 채워서 개수로 세는 공사만 더했어요.</p>}
-          {hasPrices && c.missing.length > 0 && <p className={s.warn}>가격을 아직 못 채워서 빠진 공사가 있어요: {c.missing.join(", ")}. 실제로는 더 들어요.</p>}
+          {hasPrices && !c.wait && priced && c.missing.length > 0 && <p className={s.warn}>아직 가격이 없어서 빠진 공사가 있어요: {c.missing.join(", ")}. 실제로는 더 들어요.</p>}
           {overlap(st.pick) && <p className={s.warn}>{overlap(st.pick)}</p>}
           {any && (
             <>
@@ -211,6 +217,9 @@ export default function Helper() {
                     {r.web && <small>인터넷에 나온 시세예요{r.low ? ". 집마다 차이가 커요" : ""}</small>}
                     {r.low && !r.web && <small>집마다 가격 차이가 큰 공사예요</small>}
                   </li>
+                ))}
+                {st.unknown.map((x) => (
+                  <li key={x}><span>{x}</span><span>따로 문의<button type="button" className={s.drop} aria-label={`${x} 빼기`} onClick={() => set({ unknown: st.unknown.filter((y) => y !== x) })}>빼기</button></span></li>
                 ))}
               </ul>
               <p className={s.small}>

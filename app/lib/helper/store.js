@@ -9,6 +9,8 @@ const env = () => ({
 const isDev = () => process.env.NODE_ENV !== "production";
 export const storeReady = () => Boolean((env().url && env().token) || isDev());
 
+export const storeHalf = () => Boolean(env().url) !== Boolean(env().token);
+
 async function redis(...command) {
   const { url, token } = env();
   const res = await fetch(url, {
@@ -29,6 +31,7 @@ function local(cmd, key, a) {
   const d = load();
   if (d[key]?.until && d[key].until < Date.now()) delete d[key];
   if (cmd === "GET") return d[key]?.v ?? null;
+  if (cmd === "DEL") { delete d[key]; keep(d); return null; }
   if (cmd === "SET") d[key] = { v: a };
   if (cmd === "ADD") d[key] = { ...d[key], v: (Number(d[key]?.v) || 0) + a };
   if (cmd === "EXPIRE") d[key] = { ...d[key], until: Date.now() + a * 1000 };
@@ -44,6 +47,11 @@ const remote = () => {
 };
 export const get = async (key) => (remote() ? redis("GET", key) : local("GET", key));
 export const put = async (key, value) => (remote() ? redis("SET", key, value) : local("SET", key, value));
+export const del = async (key) => (remote() ? redis("DEL", key) : local("DEL", key));
+export async function cache(key, value, ttl) {
+  if (remote()) return redis("SET", key, value, "EX", ttl);
+  local("SET", key, value); local("EXPIRE", key, ttl);
+}
 export async function add(key, by, ttl) {
   if (!remote()) { const n = local("ADD", key, by); local("EXPIRE", key, ttl); return n; }
   const n = await redis("INCRBY", key, by);

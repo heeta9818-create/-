@@ -22,17 +22,21 @@ export default function Admin() {
   const [pw, setPw] = useState("");
   const [msg, setMsg] = useState("");
   const [updated, setUpdated] = useState("");
-  const open = (p) => { setForm(toForm(p.items)); setUpdated(p.updated); setState("edit"); setPw(""); };
+  const [use, setUse] = useState(null);
+  const open = (r) => {
+    setForm(toForm(r.prices.items)); setUpdated(r.prices.updated); setUse(r.use); setState("edit"); setPw("");
+    setMsg(r.damaged ? "저장된 가격표가 깨져서 손님 화면에 가격이 안 나가고 있어요. 가격을 다시 넣거나 파일을 불러와서 저장해 주세요." : "");
+  };
 
   useEffect(() => {
-    call("GET").then((r) => (r.prices ? open(r.prices) : setState(r.ready ? "login" : "off"))).catch(() => { setState("login"); setMsg("연결이 안 돼요. 새로고침 해주세요."); });
+    call("GET").then((r) => (r.prices ? open(r) : setState(r.ready ? "login" : "off"))).catch(() => { setState("login"); setMsg("연결이 안 돼요. 새로고침 해주세요."); });
   }, []);
 
   async function login(e) {
     e.preventDefault();
     const r = await call("POST", { password: pw }).catch(() => ({}));
-    if (r.prices) { setMsg(""); return open(r.prices); }
-    setMsg(r.error === "password" ? "비밀번호가 달라요." : r.error === "limit" ? "오늘 너무 많이 틀렸어요. 내일 다시 해주세요." : "지금은 로그인이 안 돼요.");
+    if (r.prices) return open(r);
+    setMsg(r.error === "password" ? "비밀번호가 달라요." : r.error === "limit" ? "너무 많이 틀렸어요. 15분 뒤에 다시 해주세요." : "지금은 로그인이 안 돼요.");
   }
 
   function build() {
@@ -89,6 +93,7 @@ export default function Admin() {
       {state === "edit" && (
         <form onSubmit={save}>
           <p>단위는 만 원이에요. 비워두면 손님 화면에 가격이 안 나와요.{updated ? ` 마지막으로 고친 날: ${updated}` : ""}</p>
+          {use && <p>이번 달 AI 사용: 말로 묻기 {use.parse}번, 아파트 찾기 {use.home}번. 한 달 {use.max.toLocaleString("ko-KR")}번까지예요.</p>}
           <label className={s.file}>가격 파일 불러오기 <input type="file" accept=".json,application/json" onChange={readFile} /></label>
           {Object.entries(form).map(([id, r]) => (
             <fieldset key={id}>

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { aiReady } from "./ai.js";
 import { sameSite } from "./auth.js";
-import { ipOf, take } from "./limit.js";
+import { cachedHome, ipOf, take, takeMonth } from "./limit.js";
 import { storeReady } from "./store.js";
 import { stripPersonal } from "./text.js";
 
@@ -33,9 +33,14 @@ export async function aiRoute(req, kind, maxText, run) {
   let turn;
   try { turn = await take({ kind, visitor, ip: ipOf(req) }); } catch { console.error("[helper] 횟수 저장소 오류"); return reply({ error: "off" }, 503); }
   if (!turn.ok) return reply({ error: "limit", why: turn.why }, 429);
+  const call = async () => {
+    if (!(await takeMonth(kind))) throw new Error("month");
+    return run(text, body);
+  };
   try {
-    return reply({ text, result: await run(text, body) });
+    return reply({ text, result: await (kind === "home" ? cachedHome(text, call) : call()) });
   } catch (e) {
+    if (e?.message === "month") { await turn.giveBack().catch(() => {}); return reply({ error: "limit", why: "month" }, 429); }
     // 손님이 쓴 글은 기록에 남기지 않는다.
     console.error(`[helper] ${kind} 실패`, e?.name, e?.status || "");
     await turn.giveBack().catch(() => {});

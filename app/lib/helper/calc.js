@@ -37,7 +37,8 @@ export function price(items, id, size) {
 }
 
 // size가 null이면 아직 고르지 않은 상태라 금액을 내지 않는다.
-export function calc(items, size, pick) {
+// unknown은 목록에 없어 금액에 넣지 못한 공사 이름이다.
+export function calc(items, size, pick, unknown = []) {
   let lo = 0, hi = 0;
   const rows = [], missing = [];
   for (const g of GROUPS) for (const id of Object.keys(g.options)) {
@@ -53,6 +54,7 @@ export function calc(items, size, pick) {
     } else if (size !== null) missing.push(ITEMS[id]);
     rows.push(row);
   }
+  missing.push(...unknown);
   return { rows, lo, hi, missing, wait: size === null };
 }
 
@@ -89,16 +91,17 @@ export const areaSize = (a) => (a >= 55 && a < 65 ? 24 : a >= 80 && a < 90 ? 30 
 export const man = (n) => Math.round(n).toLocaleString("ko-KR");
 export const range = (a, b) => (man(a) === man(b) ? `약 ${man(a)}만 원` : `${man(a)}만 ~ ${man(b)}만 원`);
 
-export function summary(items, size, pick) {
-  const c = calc(items, size, pick);
+export function summary(items, size, pick, unknown = []) {
+  const c = calc(items, size, pick, unknown);
   const lines = [`우리 집 수리 문의 (${size === null ? "크기 아직 모름" : sizeName(size)})`];
   for (const r of c.rows) lines.push(`- ${r.name}${r.hi ? `: ${range(r.lo, r.hi)}` : ""}`);
   if (c.wait && c.rows.length) for (const n of [24, 30]) {
-    const x = calc(items, n, pick);
+    const x = calc(items, n, pick, unknown);
     if (x.hi) lines.push(`${n === 24 ? "24평이면" : "30평대면"} ${range(x.lo, x.hi)}${x.missing.length ? ` (빠진 공사: ${x.missing.join(", ")})` : ""}`);
   }
   if (c.hi) lines.push(`${c.missing.length ? "일부만 더한 금액" : "합계"}: ${range(c.lo, c.hi)}`);
-  if (c.hi && c.missing.length) lines.push(`합계에 없는 공사: ${c.missing.join(", ")}`);
+  if (c.missing.length) lines.push(`금액에 없는 공사: ${c.missing.join(", ")}`);
+  if (overlap(pick)) lines.push(overlap(pick));
   if (c.hi || c.wait) lines.push("참고용으로 계산한 금액이고 견적은 아닙니다.");
   return lines.join("\n");
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { calc, checkTable, choose, cleanPick, overlap, price, summary, toggle } from "../../app/lib/helper/calc.js";
 import { applyParsed, cleanHome, cleanParsed, hasNegation, readWords, stripPersonal } from "../../app/lib/helper/text.js";
-import { PER_IP, PER_PERSON, koreaDay, take } from "../../app/lib/helper/limit.js";
+import { PER_IP, PER_PERSON, cachedHome, checkLogin, koreaDay, monthUse, monthlyTotal, take, takeMonth } from "../../app/lib/helper/limit.js";
 
 // 시험용으로 지어낸 숫자. 실제 가격이 아니다.
 const items = { silk: { 24: [10, 20], 30: [30, 40] }, over: { 24: [5, 6], 30: [5, 6] }, elec: { 30: [7, 8] } };
@@ -14,7 +14,7 @@ test("크기를 고르기 전에는 금액을 내지 않는다", () => {
 test("개수를 곱하고, 가격이 없는 공사는 빠진 것으로 알린다", () => {
   const c = calc(items, 24, { silk: 1, over: 2, elec: 1 });
   assert.deepEqual([c.lo, c.hi], [20, 32]); assert.deepEqual(c.missing, ["전기 배선·콘센트"]);
-  assert.match(summary(items, 24, { silk: 1, elec: 1 }), /일부만 더한 금액[\s\S]*합계에 없는 공사: 전기/);
+  assert.match(summary(items, 24, { silk: 1, elec: 1 }), /일부만 더한 금액[\s\S]*금액에 없는 공사: 전기/);
 });
 test("다른 크기 집은 개수로 세는 공사만 계산한다", () => {
   assert.equal(price(items, "silk", 0), null); assert.deepEqual(price(items, "over", 0), [5, 6]);
@@ -100,4 +100,68 @@ test("비밀번호가 바뀌거나 시간이 지나면 로그인이 풀린다", 
   assert.ok(passwordOk("test-password-1")); assert.ok(!passwordOk("x")); assert.ok(tokenOk(t));
   assert.ok(!tokenOk(t, Date.now() + 13 * 3600e3)); assert.ok(!tokenOk(t.replace(/^\d/, "9"))); assert.ok(!tokenOk("1"));
   process.env.ADMIN_PASSWORD = "test-password-2"; assert.ok(!tokenOk(t));
+  process.env.ADMIN_PASSWORD = "test-password-1"; process.env.HELPER_SESSION_SECRET = "k".repeat(40); assert.ok(!tokenOk(t)); assert.ok(tokenOk(issue()));
+  process.env.HELPER_SESSION_SECRET = "short"; assert.ok(!passwordOk("test-password-1")); delete process.env.HELPER_SESSION_SECRET;
+});
+
+const qty = (t) => Object.fromEntries(readWords(t).items.map((x) => [x.id, x.qty]));
+test("문과 욕실 개수를 헷갈리지 않는다", () => {
+  assert.deepEqual(qty("중문 1개랑 방문 필름 5개"), { mid: 1, film: 5 });
+  assert.deepEqual(qty("창문 2개랑 방문 교체 4개"), { window: 1, leaf: 4 });
+  assert.deepEqual(qty("욕실이 두 개예요"), { over: 2 }); assert.deepEqual(qty("욕실 덧방 두 곳"), { over: 2 });
+  assert.deepEqual(qty("문짝 세 짝"), { leaf: 3 }); assert.deepEqual(qty("화장실, 방문 3개"), { over: 1, leaf: 3 });
+  assert.deepEqual(qty("화장실이랑 방문 3개"), { over: 1, leaf: 3 });
+});
+test("천장 도배는 목공이 아니고, 없는 공사를 지어내지 않는다", () => {
+  assert.deepEqual(qty("천장까지 도배"), { silk: 1 }); assert.deepEqual(qty("천장 교체"), { ceil: 1 });
+  for (const t of ["도배하고 싶어요", "안녕하세요, 24평 아파트 도배랑 장판이요", "안방수리하고 도배"]) assert.deepEqual(readWords(t).unknown, [], t);
+  assert.deepEqual(readWords("도배랑 보일러 교체, 화장실 방수").unknown, ["보일러", "방수"]);
+});
+test("30평대라고 하면 30평대 금액이 나온다", () => {
+  const n = applyParsed({ pick: {}, size: null, home: null }, readWords("30평대 도배"), false);
+  assert.deepEqual([n.size, calc(items, n.size, n.pick).hi], [30, 40]);
+});
+test("목록에 없는 공사와 철거 안내가 카톡 글에 남는다", () => {
+  const t = summary({ silk: { 24: [1, 2] } }, 24, { silk: 1, demo: 1, full: 1 }, ["보일러"]);
+  for (const x of ["보일러", "겹쳤을", "일부만", "견적은 아닙니다"]) assert.ok(t.includes(x), x);
+  const st = { pick: { silk: 1 }, size: 24, home: null, unknown: ["보일러"] };
+  assert.deepEqual(applyParsed(st, readWords("욕실 추가"), true).unknown, ["보일러"]);
+  assert.deepEqual(applyParsed(st, readWords("욕실만"), false).unknown, []);
+});
+test("여러 모양의 전화번호와 동·호수를 지우고, 예산이나 연도는 남긴다", () => {
+  for (const t of ["010(1234)5678", "０１０（１２３４）５６７８", "101동, 1203호", "101동/1203", "103 902", "103/1203"]) assert.ok(!/\d{3}/.test(stripPersonal(`${t} 도배`)), stripPersonal(`${t} 도배`));
+  for (const t of ["예산 3000만원에 도배", "2015년 입주한 아파트 도배", "세종시 도담동, 도램마을 14단지", "전용 84㎡", "예산 500 1000만원"]) assert.equal(stripPersonal(t), t);
+});
+const shelf = () => { const m = {}; return { m, storeReady: () => true, get: async (k) => m[k] ?? null, put: async (k, v) => { m[k] = v; }, del: async (k) => { delete m[k]; }, cache: async (k, v) => { m[k] = v; }, add: async (k, n) => (m[k] = (m[k] || 0) + n) }; };
+test("저장소가 고장 나면 예전 가격을 안 보여주고, 깨진 표는 사장님이 다시 저장할 수 있다", async () => {
+  const { loadForOwner, loadPrices, savePrices } = await import("../../app/lib/helper/prices.js");
+  process.env.PRICE_TABLE_JSON = JSON.stringify({ items: { silk: { 24: [1, 2] } } });
+  const down = { ...shelf(), get: async () => { throw new Error("x"); } };
+  await assert.rejects(loadPrices(down)); await assert.rejects(loadForOwner(down));
+  const s = shelf(); s.m["helper:prices"] = "깨짐";
+  await assert.rejects(loadPrices(s)); assert.equal((await loadForOwner(s)).damaged, true);
+  await savePrices({ items: { silk: { 24: [3, 4] } } }, s); assert.deepEqual((await loadPrices(s)).items.silk[24], [3, 4]);
+  delete process.env.PRICE_TABLE_JSON;
+});
+test("로그인은 틀린 것만 센다", async () => {
+  const s = shelf();
+  for (let i = 0; i < 12; i++) assert.equal(await checkLogin("a", true, s), "ok");
+  for (let i = 0; i < 9; i++) await checkLogin("a", false, s);
+  assert.equal(await checkLogin("a", true, s), "ok");
+  for (let i = 0; i < 10; i++) assert.equal(await checkLogin("a", false, s), "password");
+  assert.equal(await checkLogin("a", true, s), "limit"); assert.equal(await checkLogin("b", true, s), "ok");
+});
+test("한 달 한도와 사용 횟수, 빈칸은 기본값", async () => {
+  const s = shelf(), now = Date.UTC(2027, 0, 5);
+  process.env.HELPER_MONTHLY_CALLS = ""; assert.equal(monthlyTotal(), 1000);
+  process.env.HELPER_MONTHLY_CALLS = "2";
+  assert.deepEqual([await takeMonth("parse", now, s), await takeMonth("home", now, s), await takeMonth("home", now, s)], [true, true, false]);
+  assert.deepEqual(await monthUse(now, s), { all: 2, parse: 1, home: 1, max: 2 });
+  assert.equal(await takeMonth("parse", Date.UTC(2027, 1, 5), s), true); delete process.env.HELPER_MONTHLY_CALLS;
+});
+test("찾은 아파트는 다시 검색하지 않고, 못 찾은 것은 남기지 않는다", async () => {
+  const s = shelf(); let n = 0; const run = async () => ({ name: "단지", n: ++n });
+  await cachedHome("도램 14단지", run, s); await cachedHome("도램14단지", run, s); assert.equal(n, 1);
+  for (const k of Object.keys(s.m)) s.m[k] = "깨짐"; await cachedHome("도램14단지", run, s); assert.equal(n, 2);
+  await cachedHome("없음", async () => null, s); assert.equal(Object.keys(s.m).length, 1);
 });
