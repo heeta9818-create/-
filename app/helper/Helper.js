@@ -138,13 +138,13 @@ export default function Helper() {
       <main className={s.page}>
         <header className={s.top}>
           <p className={s.shop}>도배24 세종점</p>
-          <h1>집 어디 고치세요? 한마디만 해주세요</h1>
+          <h1>우리 집 고치면 얼마쯤 들까요?</h1>
         </header>
 
         <form className={s.ask} onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
-          <label htmlFor="wish">평수랑 고칠 곳을 말하면 얼마쯤 드는지 알려드려요</label>
+          <label htmlFor="wish">평수랑 고칠 곳을 말해주세요. 회원가입은 없어요.</label>
           <textarea
-            id="wish" rows={2} maxLength={500} value={wish} placeholder={any ? "예: 욕실은 빼줘" : "예: 24평 도배랑 화장실 고치면 얼마예요?"}
+            id="wish" rows={2} maxLength={500} value={wish} aria-describedby="wish-note" placeholder={any ? "예: 욕실은 빼줘" : "예: 24평 도배랑 화장실 고치면 얼마예요?"}
             onChange={(e) => setWish(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(wish); } }}
           />
@@ -152,6 +152,7 @@ export default function Helper() {
             {canHear && <button type="button" className={s.mic} aria-pressed={hearing} disabled={busy} onClick={listen}>{hearing ? "듣고 있어요" : "말로 하기"}</button>}
             <button type="submit" className={s.go} disabled={busy || !info}>{busy ? "계산하고 있어요" : "얼마예요?"}</button>
           </div>
+          <p id="wish-note" className={s.small}>동·호수랑 전화번호는 빼고 말해주세요.</p>
         </form>
 
         {!any && !st.say && (
@@ -178,7 +179,7 @@ export default function Helper() {
                   );
                 })}
               </div>
-              <p className={s.small}>댁에 맞는 쪽을 눌러주세요. 전용 59㎡가 24평, 84㎡가 30평대예요.</p>
+              <p className={s.small}>보통 말하는 평수로 눌러주세요. 전용 59㎡가 24평, 84㎡가 30평대예요.</p>
             </>
           ) : (
             <>
@@ -223,7 +224,7 @@ export default function Helper() {
                 ))}
               </ul>
               <p className={s.small}>
-                참고용이고 견적은 아니에요. 자재랑 집 상태에 따라 달라져서, 정확한 금액은 집을 봐야 나와요.
+                참고용 금액이에요. 벽 상태, 짐, 자재에 따라 달라져서 정확한 견적은 집을 보고 드려요.
                 {info?.prices?.updated && hasPrices ? ` 가격은 ${info.prices.updated.replaceAll("-", ".")}에 고쳤어요.` : ""}
               </p>
             </>
@@ -272,7 +273,8 @@ export default function Helper() {
 
         <footer className={s.foot}>
           <p>도배24 세종점, 세종 당암길 46-100</p>
-          <p>월~토 8:00~18:30, 일요일은 쉬어요. <a href={`tel:${TEL}`}>{TEL}</a></p>
+          <p>월~토 8:00~18:30, 일요일은 쉬어요.</p>
+          <p><a className={s.tel} href={`tel:${TEL}`}>{TEL}</a></p>
         </footer>
       </main>
 
@@ -280,7 +282,10 @@ export default function Helper() {
         <div className={s.dock}>
           <div className={s.dockIn}>
             <p>{partial && <small>일부만 더한 금액</small>}<b>{short}</b></p>
-            <a href={KAKAO} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카톡으로 물어보기</a>
+            <div className={s.call}>
+              <a href={KAKAO} target="_blank" rel="noopener noreferrer" onClick={onKakao}>카카오톡으로 상담하기</a>
+              <a href={`tel:${TEL}`} aria-label={`전화하기 ${TEL}`}>전화</a>
+            </div>
           </div>
           {copied && <p className={s.copied} role="status">{copied}</p>}
         </div>
