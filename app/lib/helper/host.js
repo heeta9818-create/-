@@ -6,12 +6,12 @@ const packed = () => globalThis.HELPER_PRICES || null;
 const phone = () => globalThis.AndroidApp || null;
 
 export async function loadInfo() {
-  const own = packed() && { prices: packed(), ai: false };
+  const own = packed() && { prices: packed(), ai: false, preview: false, app: true };
   if (own && !SERVER) return own;
   try {
     const r = await fetch(`${SERVER}/api/helper/info`, { cache: "no-store" });
     if (!r.ok) throw new Error("info");
-    return await r.json();
+    return { ...(await r.json()), app: Boolean(own) };
   } catch { return own || { failed: true }; }
 }
 
@@ -47,3 +47,10 @@ export const copy = async (t) => {
   if (!navigator.clipboard) throw new Error("clipboard");
   return navigator.clipboard.writeText(t);
 };
+
+// 그림을 휴대폰 사진첩이나 내려받기 폴더에 저장한다.
+export async function savePicture(url) {
+  if (phone()) { if (!phone().savePicture(url.split(",")[1])) throw new Error("save"); return; }
+  const a = document.createElement("a");
+  a.href = url; a.download = "우리집-미리보기.jpg"; a.click();
+}

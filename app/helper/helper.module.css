@@ -95,3 +95,19 @@
 .call a:first-child { flex: 1; background: #fee500; color: #191600; }
 .call a:last-child { flex: 0 0 84px; border: 1px solid var(--ink); }
 .copied { max-width: 560px; margin: 8px auto 0 !important; font-size: 16px; }
+
+/* 위 단추 두 개와 미리보기 */
+.wrap [hidden] { display: none; }
+.name { display: flex; align-items: center; justify-content: space-between; min-height: 46px; }
+.name nav { display: flex; gap: 4px; }
+.name nav button { min-height: 44px; padding: 4px 10px; border: 0; background: none; border-bottom: 3px solid transparent; }
+.name nav button[aria-pressed="true"] { font-weight: 700; border-color: var(--ink); }
+.photo { display: block; width: 100%; height: auto; max-height: 62dvh; object-fit: contain; background: #eee9e4; margin-top: 16px; }
+.big { display: block; width: 100%; min-height: 54px; margin-top: 14px; border: 1px solid var(--ink); border-radius: 3px; background: #fff; font-weight: 700 !important; }
+.colors { border: 0; margin: 18px 0 0; padding: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.colors legend { font-weight: 700; padding: 0 0 6px; }
+.colors button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px; background: #fff; border: 1px solid #8d837a; border-radius: 3px; }
+.colors button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: -2px; font-weight: 700; }
+.colors i { width: 24px; height: 24px; border: 1px solid #8d837a; }
+.agree { display: grid; grid-template-columns: 28px 1fr; gap: 8px; margin-top: 18px; padding: 6px 0; font-size: 16px; }
+.agree input { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--ink); }

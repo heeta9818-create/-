@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Plan from "./Plan";
+import Preview from "./Preview";
 import s from "./helper.module.css";
 import { APP_NAME, shop } from "../lib/helper/brand";
 import { canListen, copy, listen, loadInfo, post } from "../lib/helper/host";
@@ -22,6 +23,7 @@ export default function Helper() {
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState(false);
   const [finding, setFinding] = useState("");
+  const [tab, setTab] = useState("price");
   const [canHear, setCanHear] = useState(false);
   const [hearing, setHearing] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -132,8 +134,13 @@ export default function Helper() {
   return (
     <div className={s.wrap}>
       <header className={s.sign}>
-        <h1>{APP_NAME}</h1>
-        <form onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
+        <div className={s.name}>
+          <h1>{APP_NAME}</h1>
+          {(info?.preview || info?.app) && (
+            <nav>{[["price", "금액"], ["preview", "미리보기"]].map(([k, n]) => <button type="button" key={k} aria-pressed={tab === k} onClick={() => setTab(k)}>{n}</button>)}</nav>
+          )}
+        </div>
+        <form hidden={tab !== "price"} onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
           <label htmlFor="wish">몇 평인지, 어디 고치실지 적어보세요</label>
           <textarea
             id="wish" rows={2} maxLength={500} value={wish} aria-describedby="wish-note" placeholder={any ? "욕실은 빼줘" : "24평 도배랑 장판"}
@@ -147,7 +154,12 @@ export default function Helper() {
           <p id="wish-note">동·호수, 전화번호는 적지 마세요</p>
         </form>
       </header>
-      <main className={s.page}>
+      {(info?.preview || info?.app) && (
+        <div hidden={tab !== "preview"}>
+          <Preview on={Boolean(info.preview)} onPrice={(pick) => { set({ pick: { ...pick }, unknown: [], asked: "" }); setTab("price"); scrollTo(0, 0); }} />
+        </div>
+      )}
+      <main className={s.page} hidden={tab !== "price"}>
         <section ref={answer} tabIndex={-1} aria-label="계산 결과" aria-live="polite" className={s.sum}>
           {info?.failed && <p className={s.warn}>가격을 못 불러왔어요. <button type="button" className={s.link} onClick={load}>다시 불러오기</button></p>}
           {info && !info.failed && !hasPrices && <p className={s.warn}>가격표를 아직 채우는 중이에요. 고칠 곳을 골라서 카톡으로 보내주세요.</p>}
@@ -280,7 +292,7 @@ export default function Helper() {
         </footer>}
       </main>
 
-      {any && (
+      {any && tab === "price" && (
         <div className={s.dock}>
           <div className={s.dockIn}>
             <p>{partial && <small>일부만 더한 금액</small>}<b>{short}</b></p>

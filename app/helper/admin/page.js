@@ -93,7 +93,7 @@ export default function Admin() {
       {state === "edit" && (
         <form onSubmit={save}>
           <p>단위는 만 원이에요. 비워두면 손님 화면에 가격이 안 나와요.{updated ? ` 마지막으로 고친 날: ${updated}` : ""}</p>
-          {use && <p>이번 달 AI 사용: 말로 묻기 {use.parse}번, 아파트 찾기 {use.home}번. 한 달 {use.max.toLocaleString("ko-KR")}번까지예요.</p>}
+          {use && <p>이번 달 AI 사용: 말로 묻기 {use.parse}번, 아파트 찾기 {use.home}번. 한 달 {use.max.toLocaleString("ko-KR")}번까지예요. 미리보기 그림은 {use.preview}장, 한 달 {use.previewMax.toLocaleString("ko-KR")}장까지예요.</p>}
           <label className={s.file}>가격 파일 불러오기 <input type="file" accept=".json,application/json" onChange={readFile} /></label>
           {Object.entries(form).map(([id, r]) => (
             <fieldset key={id}>

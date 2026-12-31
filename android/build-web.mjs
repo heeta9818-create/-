@@ -21,6 +21,6 @@ await build({
 });
 writeFileSync(`${out}prices.js`, `globalThis.HELPER_PRICES=${JSON.stringify(table)};`);
 writeFileSync(`${out}index.html`, `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ${server || "'self'"}">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src ${server || "'self'"}">
 <title>${APP_NAME}</title><link rel="stylesheet" href="app.css"></head><body><div id="root"></div><script src="prices.js"></script><script src="app.js"></script></body></html>`);
 console.log("앱 화면을 묶었어요.");

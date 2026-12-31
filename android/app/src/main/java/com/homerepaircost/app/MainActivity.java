@@ -4,13 +4,20 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.speech.RecognizerIntent;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -22,13 +29,17 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.webkit.WebViewAssetLoader;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import org.json.JSONObject;
 
 /** 앱 안에 든 화면을 보여주고 전화, 카톡, 음성 입력을 휴대폰 기능과 잇는다. */
 public class MainActivity extends Activity {
     private static final int HEAR = 1;
+    private static final int PHOTO = 2;
     private WebView web;
+    private ValueCallback<Uri[]> photo;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -73,6 +84,20 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> back, FileChooserParams ask) {
+                if (photo != null) photo.onReceiveValue(null);
+                photo = back;
+                try {
+                    startActivityForResult(ask.createIntent(), PHOTO);
+                } catch (ActivityNotFoundException e) {
+                    photo = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.loadUrl("https://" + WebViewAssetLoader.DEFAULT_DOMAIN + "/assets/www/index.html");
     }
 
@@ -89,6 +114,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == PHOTO && photo != null) {
+            photo.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+            photo = null;
+        }
         if (code != HEAR) return;
         ArrayList<String> words = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         heard(result == RESULT_OK && words != null && !words.isEmpty() ? words.get(0) : "");
@@ -123,6 +152,26 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 try { startActivityForResult(ear(), HEAR); } catch (ActivityNotFoundException e) { heard(""); }
             });
+        }
+
+        /** 안드로이드 10부터는 허락을 따로 받지 않고 사진첩에 넣을 수 있다. */
+        @JavascriptInterface
+        public boolean savePicture(String jpeg) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false;
+            ContentValues v = new ContentValues();
+            v.put(MediaStore.MediaColumns.DISPLAY_NAME, "preview-" + System.currentTimeMillis() + ".jpg");
+            v.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+            v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/" + getString(R.string.app_name));
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+            if (uri == null) return false;
+            try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                if (out == null) return false;
+                out.write(Base64.decode(jpeg, Base64.DEFAULT));
+                return true;
+            } catch (IOException | IllegalArgumentException e) {
+                getContentResolver().delete(uri, null, null);
+                return false;
+            }
         }
 
         @JavascriptInterface

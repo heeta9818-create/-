@@ -32,6 +32,9 @@ Vercel 프로젝트의 환경변수에 넣습니다.
 | `ANTHROPIC_API_KEY` | AI 키 | 아파트를 못 찾고, 손님 말은 낱말만 보고 계산 |
 | `DAILY_TOTAL_LIMIT` | 하루 전체 AI 횟수, 기본 100 | 100 |
 | `HELPER_MONTHLY_CALLS` | 한 달 AI 횟수. 다 쓰면 낱말만 보고 계산 | 1000 |
+| `OPENAI_API_KEY` | 미리보기 그림 AI 키 | 미리보기가 안 보임 |
+| `HELPER_PREVIEW_DAILY`, `HELPER_PREVIEW_MONTHLY` | 미리보기 하루, 한 달 장수 | 20, 200 |
+| `HELPER_IMAGE_MODEL` | 다른 그림 모델을 쓸 때만 | 기본 모델 |
 | `HELPER_AI_MODEL` | 다른 AI 모델을 쓸 때만 | 기본 모델 |
 | `PRICE_TABLE_JSON` | 저장소 대신 가격표를 넣을 때만 | 저장된 가격표 사용 |
 

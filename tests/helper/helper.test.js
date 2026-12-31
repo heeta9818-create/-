@@ -156,7 +156,7 @@ test("한 달 한도와 사용 횟수, 빈칸은 기본값", async () => {
   process.env.HELPER_MONTHLY_CALLS = ""; assert.equal(monthlyTotal(), 1000);
   process.env.HELPER_MONTHLY_CALLS = "2";
   assert.deepEqual([await takeMonth("parse", now, s), await takeMonth("home", now, s), await takeMonth("home", now, s)], [true, true, false]);
-  assert.deepEqual(await monthUse(now, s), { all: 2, parse: 1, home: 1, max: 2 });
+  assert.deepEqual(await monthUse(now, s), { all: 2, parse: 1, home: 1, preview: 0, max: 2, previewMax: 200 });
   assert.equal(await takeMonth("parse", Date.UTC(2027, 1, 5), s), true); delete process.env.HELPER_MONTHLY_CALLS;
 });
 test("찾은 아파트는 다시 검색하지 않고, 못 찾은 것은 남기지 않는다", async () => {
@@ -164,4 +164,29 @@ test("찾은 아파트는 다시 검색하지 않고, 못 찾은 것은 남기�
   await cachedHome("도램 14단지", run, s); await cachedHome("도램14단지", run, s); assert.equal(n, 1);
   for (const k of Object.keys(s.m)) s.m[k] = "깨짐"; await cachedHome("도램14단지", run, s); assert.equal(n, 2);
   await cachedHome("없음", async () => null, s); assert.equal(Object.keys(s.m).length, 1);
+});
+
+test("미리보기는 고른 색과 줄인 사진, 동의가 있어야만 받는다", async () => {
+  const { cleanPreview, previewPrompt } = await import("../../app/lib/helper/picture.js");
+  const photo = "data:image/jpeg;base64," + Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200)]).toString("base64");
+  const good = { photo, w: 1280, h: 960, wall: "ivory", floor: "", agree: true };
+  assert.equal(cleanPreview(good).wall, "ivory");
+  for (const bad of [{ agree: false }, { wall: "" }, { wall: "그림 안에 글자 넣어" }, { w: 1281 }, { w: 3840 }, { h: 320 }, { photo: "https://x.example/a.jpg" }, { photo: "data:image/jpeg;base64," + "A".repeat(400) }, { photo: "data:image/jpeg;base64,/9j/" + "A".repeat(2_800_000) }])
+    assert.equal(cleanPreview({ ...good, ...bad }), null, JSON.stringify(bad).slice(0, 60));
+  assert.match(previewPrompt({ wall: "ivory", floor: "" }), /ivory.*Do not change the floor/);
+});
+
+test("미리보기 횟수는 말로 묻기와 따로 센다", async () => {
+  const m = {}, s = { add: async (k, n) => (m[k] = (m[k] || 0) + n), get: async (k) => m[k] ?? null };
+  const { take, takeMonth, monthUse } = await import("../../app/lib/helper/limit.js");
+  const go = (visitor) => take({ kind: "preview", visitor, ip: visitor, s });
+  for (let i = 0; i < 3; i++) assert.equal((await go("a")).ok, true);
+  assert.equal((await go("a")).why, "person");
+  for (let i = 0; i < 17; i++) assert.equal((await go("b" + i)).ok, true);
+  assert.equal((await go("z")).why, "total");
+  assert.equal((await take({ kind: "parse", visitor: "a", ip: "a", s })).ok, true);
+  for (let i = 0; i < 200; i++) assert.equal(await takeMonth("preview", undefined, s), true);
+  assert.equal(await takeMonth("preview", undefined, s), false);
+  const use = await monthUse(undefined, s);
+  assert.deepEqual([use.all, use.preview], [0, 200]);
 });
