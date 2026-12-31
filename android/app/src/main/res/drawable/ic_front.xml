@@ -1,0 +1,7 @@
+<!-- 풀어놓은 벽지 두루마리 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#ffffff" android:pathData="M36,37h30v38l-5,-4l-5,4l-5,-4l-5,4l-5,-4l-5,4z" />
+    <path android:fillColor="#ffd2ad" android:pathData="M43,37h3v36l-3,-1zM56,37h3v36l-3,1z" />
+    <path android:fillColor="#1d1815" android:pathData="M31,31h40a6,6 0,0 1,0 12h-40a6,6 0,0 1,0 -12z" />
+    <path android:fillColor="#ff6a00" android:pathData="M71,34.500a2.500,2.500 0,1 1,0 5a2.500,2.500 0,1 1,0 -5z" />
+</vector>

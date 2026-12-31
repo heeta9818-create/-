@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { aiReady } from "./ai.js";
 import { sameSite } from "./auth.js";
+import { APP_ORIGIN } from "./host.js";
 import { cachedHome, ipOf, take, takeMonth } from "./limit.js";
 import { storeReady } from "./store.js";
 import { stripPersonal } from "./text.js";
@@ -16,7 +17,7 @@ export async function readBody(req, max) {
 }
 
 export async function aiRoute(req, kind, maxText, run) {
-  if (!sameSite(req)) return json({ error: "blocked" }, 403);
+  if (!sameSite(req) && req.headers.get("origin") !== APP_ORIGIN) return json({ error: "blocked" }, 403);
   if (!aiReady() || !storeReady()) return json({ error: "off" }, 503);
   const body = await readBody(req, 4000);
   const text = stripPersonal(typeof body?.text === "string" ? body.text.slice(0, maxText) : "");

@@ -1,0 +1,21 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.homerepaircost.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.homerepaircost.app" // 스토어에 한 번 올리면 못 바꾼다
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "0.1"
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError true }
+}
+dependencies {
+    implementation "androidx.core:core:1.16.0"
+    implementation "androidx.webkit:webkit:1.14.0"
+}
+// 화면을 묶지 않고 만들면 빈 앱이 나오므로 멈춘다.
+tasks.named("preBuild") { doFirst { if (!file("src/main/assets/www/index.html").exists()) throw new GradleException("먼저 node android/build-web.mjs 를 실행하세요.") } }

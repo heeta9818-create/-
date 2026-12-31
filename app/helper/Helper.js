@@ -4,19 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import Plan from "./Plan";
 import s from "./helper.module.css";
 import { APP_NAME, shop } from "../lib/helper/brand";
-import { BASIS, GROUPS, SIZES, label, sizeName } from "../lib/helper/catalog";
+import { canListen, copy, listen, loadInfo, post } from "../lib/helper/host";
+import { BASIS, GROUPS, SIZES, groupOf, label, sizeName } from "../lib/helper/catalog";
 import { areaSize, calc, choose, cleanPick, overlap, range, summary, toggle } from "../lib/helper/calc";
 import { applyParsed, cleanUnknown, hasNegation, readWords, stripPersonal, tidy } from "../lib/helper/text";
 
 const START = { size: null, pick: {}, unknown: [], home: null, say: "", asked: "" };
 const SAVE = "helper-choice";
 
-async function post(url, body) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  return res.ok ? data : { error: data.error || "failed", why: data.why };
-}
-const EXAMPLES = ["24평 도배랑 장판 얼마예요?", "화장실 두 개랑 싱크대 바꾸고 싶어요", "30평대 싹 고치면 얼마쯤 들어요?"];
+// 첫 화면 가격표에 올릴 공사
+const BOARD = ["silk", "hapji", "jang", "over", "sink", "window", "film"];
 
 export default function Helper() {
   const [info, setInfo] = useState(null);
@@ -34,17 +31,17 @@ export default function Helper() {
 
   const load = () => {
     setInfo(null);
-    fetch("/api/helper/info", { cache: "no-store" }).then((r) => { if (!r.ok) throw 0; return r.json(); }).then(setInfo).catch(() => setInfo({ failed: true }));
+    loadInfo().then(setInfo);
   };
   useEffect(() => {
     load();
-    setCanHear(Boolean(window.SpeechRecognition || window.webkitSpeechRecognition));
+    setCanHear(canListen());
     // 카톡에 다녀와도 고른 게 남아 있게 한다.
     try {
       const d = JSON.parse(sessionStorage.getItem(SAVE));
       if (d) setSt({ ...START, size: [0, 24, 30].includes(d.size) ? d.size : null, pick: cleanPick(d.pick), unknown: cleanUnknown(d.unknown) });
     } catch {}
-    return () => ear.current?.abort();
+    return () => ear.current?.();
   }, []);
 
   const save = ({ size, pick, unknown }) => { try { sessionStorage.setItem(SAVE, JSON.stringify({ size, pick, unknown })); } catch {} };
@@ -66,7 +63,6 @@ export default function Helper() {
   const items = info?.prices?.items || {};
   const hasPrices = Object.keys(items).length > 0;
   const c = calc(items, st.size, st.pick, st.unknown);
-  const max = Math.max(1, ...c.rows.map((r) => r.hi || 0));
 
   const tap = (key) => {
     const g = GROUPS.find((x) => x.key === key);
@@ -76,8 +72,9 @@ export default function Helper() {
 
   // 아파트 이름을 말했는데 평수를 모르면 뒤에서 찾아본다. 금액은 그동안 두 크기로 보여준다.
   async function findHome(text) {
+    if (!info?.ai) return setFinding("아파트 이름만으로는 크기를 몰라요. 댁이 몇 평인지 눌러주세요.");
     setFinding(`${text} 크기를 찾아보고 있어요. 조금 걸려요.`);
-    const r = await post("/api/helper/home", { text }).catch(() => ({ error: "failed" }));
+    const r = await post("home", { text }).catch(() => ({ error: "failed" }));
     if (now.current.size !== null) return setFinding("");
     if (r.error || !r.result) return setFinding("아파트 크기는 못 찾았어요. 댁이 몇 평인지 눌러주세요.");
     setFinding("");
@@ -92,7 +89,7 @@ export default function Helper() {
     setWish(text); setBusy(true); setFinding(""); tell("");
     const before = now.current;
     let r = {};
-    if (info?.ai) r = await post("/api/helper/parse", { text, pick: before.pick, size: before.size, unknown: before.unknown }).catch(() => ({}));
+    if (info?.ai) r = await post("parse", { text, pick: before.pick, size: before.size, unknown: before.unknown }).catch(() => ({}));
     setBusy(false);
     if (now.current.pick !== before.pick || now.current.size !== before.size || now.current.unknown !== before.unknown) return tell("그사이에 다른 걸 고르셔서 그대로 뒀어요. 한 번 더 말해주세요.");
     const got = r.result || readWords(text);
@@ -110,22 +107,22 @@ export default function Helper() {
     if (got.apt && !got.pyeong) { if (next.size !== null) set({ ...now.current, size: null }); findHome(got.apt); }
   }
 
-  function listen() {
-    if (hearing) return ear.current?.stop();
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition, e = new SR();
-    ear.current = e; e.lang = "ko-KR"; e.interimResults = false;
-    e.onresult = (ev) => { const t = ev.results[0][0].transcript; setWish(t); ask(t); };
-    e.onerror = (ev) => { if (ev.error !== "aborted") tell(ev.error === "not-allowed" ? "마이크가 막혀 있어요. 글로 적어주세요." : "잘 안 들렸어요. 한 번 더 눌러주시거나 글로 적어주세요."); };
-    e.onend = () => setHearing(false);
-    try { e.start(); setHearing(true); tell(""); } catch { setHearing(false); }
+  function hear() {
+    if (hearing) return ear.current?.();
+    setHearing(true); tell("");
+    ear.current = listen((heard, why) => {
+      setHearing(false);
+      if (heard) { setWish(heard); ask(heard); }
+      else if (why && why !== "aborted") tell(why === "not-allowed" ? "마이크가 막혀 있어요. 글로 적어주세요." : "잘 안 들렸어요. 한 번 더 눌러주시거나 글로 적어주세요.");
+    });
   }
 
   const onKakao = () => {
     if (!any) return;
     // 카톡 창이 열리는 걸 막지 않게 기다리지 않는다.
-    const p = navigator.clipboard?.writeText(summary(items, st.size, st.pick, st.unknown));
-    if (p) p.then(() => setCopied("고른 내용을 복사해 뒀어요. 카톡 창에 붙여넣기 하시면 돼요."), () => setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요."));
-    else setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요.");
+    copy(summary(items, st.size, st.pick, st.unknown)).then(
+      () => setCopied("고른 내용을 복사해 뒀어요. 카톡 창에 붙여넣기 하시면 돼요."),
+      () => setCopied("복사가 안 됐어요. 화면을 캡처해서 보내주세요."));
   };
 
   const priced = c.rows.length > 0, any = priced || st.unknown.length > 0;
@@ -134,36 +131,27 @@ export default function Helper() {
 
   return (
     <div className={s.wrap}>
-      <main className={s.page}>
-        <header className={s.top}>
-          <p className={s.shop}>{APP_NAME}</p>
-          <h1>우리 집 고치면 얼마쯤 들까요?</h1>
-        </header>
-
-        <form className={s.ask} onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
-          <label htmlFor="wish">평수랑 고칠 곳을 말해주세요. 회원가입은 없어요.</label>
+      <header className={s.sign}>
+        <h1>{APP_NAME}</h1>
+        <form onSubmit={(e) => { e.preventDefault(); ask(wish); }}>
+          <label htmlFor="wish">몇 평인지, 어디 고치실지 적어보세요</label>
           <textarea
-            id="wish" rows={2} maxLength={500} value={wish} aria-describedby="wish-note" placeholder={any ? "예: 욕실은 빼줘" : "예: 24평 도배랑 화장실 고치면 얼마예요?"}
+            id="wish" rows={2} maxLength={500} value={wish} aria-describedby="wish-note" placeholder={any ? "욕실은 빼줘" : "24평 도배랑 장판"}
             onChange={(e) => setWish(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); ask(wish); } }}
           />
           <div className={s.askBtns}>
-            {canHear && <button type="button" className={s.mic} aria-pressed={hearing} disabled={busy} onClick={listen}>{hearing ? "듣고 있어요" : "말로 하기"}</button>}
+            {canHear && <button type="button" className={s.mic} aria-pressed={hearing} disabled={busy} onClick={hear}>{hearing ? "듣고 있어요" : "말로 하기"}</button>}
             <button type="submit" className={s.go} disabled={busy || !info}>{busy ? "계산하고 있어요" : "얼마예요?"}</button>
           </div>
-          <p id="wish-note" className={s.small}>동·호수랑 전화번호는 빼고 말해주세요.</p>
+          <p id="wish-note">동·호수, 전화번호는 적지 마세요</p>
         </form>
-
-        {!any && !st.say && (
-          <ul className={s.ex} aria-label="이렇게 물어보세요">
-            {EXAMPLES.map((x) => <li key={x}><button type="button" disabled={busy || !info} onClick={() => ask(x)}>{x}</button></li>)}
-          </ul>
-        )}
-
+      </header>
+      <main className={s.page}>
         <section ref={answer} tabIndex={-1} aria-label="계산 결과" aria-live="polite" className={s.sum}>
           {info?.failed && <p className={s.warn}>가격을 못 불러왔어요. <button type="button" className={s.link} onClick={load}>다시 불러오기</button></p>}
           {info && !info.failed && !hasPrices && <p className={s.warn}>가격표를 아직 채우는 중이에요. 고칠 곳을 골라서 카톡으로 보내주세요.</p>}
-          {any && st.asked && <p className={s.asked}>{st.asked}</p>}
+          {any && st.asked && <p className={s.asked}>"{st.asked}"</p>}
           {priced && hasPrices && (c.wait ? (
             <>
               <h2>집 크기에 따라 이 정도예요</h2>
@@ -211,8 +199,7 @@ export default function Helper() {
                 {c.rows.map((r) => (
                   <li key={r.id}>
                     <span>{r.name}</span>
-                    <span>{r.hi ? range(r.lo, r.hi) : ""}<button type="button" className={s.drop} aria-label={`${r.name} 빼기`} onClick={() => set({ pick: choose(st.pick, r.id, 0) })}>빼기</button></span>
-                    {r.hi && <i className={s.bar} aria-hidden="true"><i style={{ left: `${(r.lo / max) * 100}%`, width: `${Math.max(1.5, ((r.hi - r.lo) / max) * 100)}%` }} /></i>}
+                    <span>{r.hi ? range(r.lo, r.hi) : c.wait ? "" : "따로 문의"}<button type="button" className={s.drop} aria-label={`${r.name} 빼기`} onClick={() => set({ pick: choose(st.pick, r.id, 0) })}>빼기</button></span>
                     {BASIS[r.id] && r.hi > 0 && <small>{BASIS[r.id]}</small>}
                     {r.web && <small>인터넷에 나온 시세예요{r.low ? ". 집마다 차이가 커요" : ""}</small>}
                     {r.low && !r.web && <small>집마다 가격 차이가 큰 공사예요</small>}
@@ -230,8 +217,24 @@ export default function Helper() {
           )}
         </section>
 
+        {!any && hasPrices && (
+          <table className={s.board}>
+            <caption>많이 하시는 공사</caption>
+            <thead><tr><th scope="col">만 원</th>{[24, 30].map((n) => <th scope="col" key={n}>{sizeName(n)}</th>)}</tr></thead>
+            <tbody>
+              {BOARD.filter((id) => items[id]).map((id) => (
+                <tr key={id}>
+                  <th scope="row"><button type="button" onClick={() => set({ pick: choose(st.pick, id, groupOf(id).first || 1) })}>{label(id, 1)}{items[id].web && "*"}</button></th>
+                  {[24, 30].map((n) => <td key={n}>{items[id][n] ? [...new Set(items[id][n])].map((x) => x.toLocaleString("ko-KR")).join("~") : "문의"}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {!any && hasPrices && <p className={s.small}>도배는 벽지값이랑 시공비 합친 금액이에요.{BOARD.some((id) => items[id]?.web) && " 별표는 인터넷에 나온 시세예요."}</p>}
+
         <details className={s.more} open={edit} onToggle={(e) => setEdit(e.currentTarget.open)}>
-          <summary>{any ? "직접 눌러서 고치기" : "말 대신 눌러서 고르기"}</summary>
+          <summary>{any ? "직접 눌러서 고치기" : "눌러서 고르기"}</summary>
           <div className={s.plan}><Plan pick={st.pick} onTap={tap} /></div>
           <h2 className={s.sub}>집 크기</h2>
           <div className={s.seg}>

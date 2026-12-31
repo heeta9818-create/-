@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">집바꿈</string>
+    <string name="ear_hint">몇 평인지, 어디 고치실지 말해주세요</string>
+    <string name="no_dial">전화를 걸 수 없는 기기예요</string>
+    <string name="no_browser">링크를 열 앱이 없어요</string>
+</resources>
