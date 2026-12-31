@@ -3,4 +3,5 @@
     <string name="ear_hint">몇 평인지, 어디 고치실지 말해주세요</string>
     <string name="no_dial">전화를 걸 수 없는 기기예요</string>
     <string name="no_browser">링크를 열 앱이 없어요</string>
+    <string name="no_screen">화면을 못 띄웠어요. 플레이스토어에서 Android System WebView를 업데이트해 주세요</string>
 </resources>

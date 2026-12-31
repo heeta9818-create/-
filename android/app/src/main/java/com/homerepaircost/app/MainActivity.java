@@ -16,6 +16,7 @@ import android.speech.RecognizerIntent;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -38,6 +39,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final int HEAR = 1;
     private static final int PHOTO = 2;
+    private static int lost; // 화면이 꺼진 횟수
     private WebView web;
     private ValueCallback<Uri[]> photo;
 
@@ -75,6 +77,19 @@ public class MainActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return files.shouldInterceptRequest(r.getUrl());
+            }
+
+            // 기억 공간이 모자라 화면이 꺼지면 앱을 끄지 않고 화면만 새로 띄운다.
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail why) {
+                if (isFinishing() || isDestroyed()) return true;
+                if (++lost <= 3) {
+                    recreate();
+                } else {
+                    Toast.makeText(MainActivity.this, R.string.no_screen, Toast.LENGTH_LONG).show();
+                    finish();
+                }
+                return true;
             }
 
             // 앱 화면 말고 다른 주소는 이 창에서 열지 않는다.
